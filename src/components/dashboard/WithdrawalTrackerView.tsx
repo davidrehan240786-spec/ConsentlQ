@@ -692,10 +692,14 @@ export function WithdrawalTrackerView({
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
+              <Label
+                htmlFor="withdrawal-reference-id"
+                className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1"
+              >
                 Reference ID (Synthetic) *
               </Label>
               <Input
+                id="withdrawal-reference-id"
                 value={referenceId}
                 onChange={(e) => {
                   setReferenceId(e.target.value);
@@ -706,10 +710,14 @@ export function WithdrawalTrackerView({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
+              <Label
+                htmlFor="withdrawal-request-type"
+                className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1"
+              >
                 Request Type *
               </Label>
               <select
+                id="withdrawal-request-type"
                 value={requestType}
                 onChange={(e) =>
                   setRequestType(e.target.value as WithdrawalRequestType)
@@ -725,10 +733,14 @@ export function WithdrawalTrackerView({
               </select>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
+              <Label
+                htmlFor="withdrawal-description"
+                className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1"
+              >
                 Description (Optional)
               </Label>
               <Textarea
+                id="withdrawal-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief context about the scope of consent withdrawal or data deletion..."
@@ -766,6 +778,7 @@ export function WithdrawalTrackerView({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-white/30" />
               <input
                 type="text"
+                aria-label="Search withdrawal requests"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by Request ID, Reference ID, or notes..."
@@ -911,9 +924,16 @@ export function WithdrawalTrackerView({
                         return (
                           <tr
                             key={req.id}
+                            tabIndex={0}
                             onClick={() => setSelectedId(req.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedId(req.id);
+                              }
+                            }}
                             className={cn(
-                              "cursor-pointer transition-colors",
+                              "cursor-pointer transition-colors focus:outline-none focus:bg-white/[0.06]",
                               isSelected
                                 ? "bg-white/[0.08]"
                                 : "hover:bg-white/[0.03]"
@@ -1121,6 +1141,7 @@ export function WithdrawalTrackerView({
                           ))}
                         </select>
                         <Input
+                          aria-label="Optional action note"
                           value={actionNote}
                           onChange={(e) => setActionNote(e.target.value)}
                           placeholder="Optional action note (preserved in audit trail)"
