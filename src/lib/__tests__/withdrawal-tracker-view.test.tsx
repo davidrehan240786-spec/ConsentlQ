@@ -67,7 +67,7 @@ describe("WithdrawalTrackerView — UI Polish & Empty State", () => {
     expect(html).toContain("C97868");
   });
 
-  it("renders formal letter preview, email handoff controls, and expected response deadline for a selected request", () => {
+  it("renders Request Record tabs, expected response deadline, single response-period selector, and unbroken filter bar", () => {
     const record: WithdrawalRequest = {
       id: "WD-2026-0061ROXO",
       referenceId: "C97868",
@@ -88,14 +88,16 @@ describe("WithdrawalTrackerView — UI Polish & Empty State", () => {
       />
     );
 
+    expect(html).toContain("Details &amp; Status");
+    expect(html).toContain("Request Letter");
+    expect(html).toContain("Audit History (0)");
     expect(html).toContain("Expected Response Deadline");
     expect(html).toContain("Due in 30 days");
-    expect(html).toContain("Formal Request Letter &amp; Email Handoff");
-    expect(html).toContain("Alex Rivera");
-    expect(html).toContain("C97868");
     expect(html).toContain("Delete all account analytics and marketing profile data.");
-    expect(html).toContain("Copy Letter");
-    expect(html).toContain("Send via Email");
+    expect(html).toContain("Update Status (Appends New Audit Event)");
+    expect(html).toContain("Custom");
+    expect(html).toContain("flex-nowrap");
+    expect(html).not.toContain('aria-label="Custom response period days"');
   });
 
   it("never marks Completed requests as overdue", () => {

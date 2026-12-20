@@ -115,6 +115,8 @@ interface EmailHandoffRecord {
   recordedInAudit?: boolean;
 }
 
+type DetailTab = "details" | "letter" | "audit";
+
 export function WithdrawalTrackerView({
   withdrawals,
   dataMode,
@@ -130,6 +132,13 @@ export function WithdrawalTrackerView({
   const [responsePeriodDays, setResponsePeriodDays] = useState<number>(() =>
     getStoredResponsePeriodDays()
   );
+  const [isCustomPeriod, setIsCustomPeriod] = useState<boolean>(
+    () =>
+      !RESPONSE_PERIOD_PRESETS.includes(
+        getStoredResponsePeriodDays() as (typeof RESPONSE_PERIOD_PRESETS)[number]
+      )
+  );
+  const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>("details");
 
   // Letter & email handoff state
   const [companyName, setCompanyName] = useState("");
@@ -540,22 +549,76 @@ export function WithdrawalTrackerView({
           </p>
         </div>
 
-        <div className="flex items-center justify-between md:justify-start gap-5 glass border-white/10 px-5 py-3.5 rounded-2xl w-full md:w-auto shrink-0">
-          <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-            <p className="text-[10px] font-bold text-amber-300/80 uppercase tracking-widest">
-              Pending
-            </p>
-            <p className="text-xl font-semibold text-amber-300 tabular-nums">
-              {pendingCount}
-            </p>
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto shrink-0">
+          <div className="flex flex-wrap items-center gap-2 glass border-white/10 rounded-xl px-3 py-2 min-h-[44px]">
+            <CalendarClock className="size-3.5 text-white/50 shrink-0" />
+            <label
+              htmlFor="tracker-response-period"
+              className="text-xs font-medium text-white/60 whitespace-nowrap"
+            >
+              Response Period
+            </label>
+            <select
+              id="tracker-response-period"
+              aria-label="Response deadline period"
+              value={isCustomPeriod ? "custom" : String(responsePeriodDays)}
+              onChange={(e) => {
+                if (e.target.value === "custom") {
+                  setIsCustomPeriod(true);
+                } else {
+                  setIsCustomPeriod(false);
+                  handleResponsePeriodChange(Number(e.target.value));
+                }
+              }}
+              className="bg-black/60 border border-white/10 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-white/30 cursor-pointer"
+            >
+              {RESPONSE_PERIOD_PRESETS.map((days) => (
+                <option key={days} value={days} className="bg-zinc-900">
+                  {days} days
+                </option>
+              ))}
+              <option value="custom" className="bg-zinc-900">
+                Custom
+              </option>
+            </select>
+            {isCustomPeriod && (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  aria-label="Custom response period days"
+                  min={MIN_RESPONSE_PERIOD_DAYS}
+                  max={MAX_RESPONSE_PERIOD_DAYS}
+                  value={responsePeriodDays}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    if (!Number.isNaN(parsed) && parsed > 0) {
+                      handleResponsePeriodChange(parsed);
+                    }
+                  }}
+                  className="w-14 h-7 bg-black/60 border border-white/15 rounded-lg px-1.5 text-xs font-semibold text-white text-center tabular-nums focus:outline-none focus:border-white/35"
+                />
+                <span className="text-[11px] text-white/50">days</span>
+              </div>
+            )}
           </div>
-          <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <p className="text-[10px] font-bold text-emerald-400/80 uppercase tracking-widest">
-              Completed
-            </p>
-            <p className="text-xl font-semibold text-emerald-400 tabular-nums">
-              {completedCount}
-            </p>
+
+          <div className="flex items-center gap-3 glass border-white/10 px-4 py-2.5 rounded-xl flex-1 sm:flex-initial justify-between">
+            <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <p className="text-[10px] font-semibold text-amber-300/80 uppercase tracking-wider">
+                Pending
+              </p>
+              <p className="text-lg font-semibold text-amber-300 tabular-nums leading-tight">
+                {pendingCount}
+              </p>
+            </div>
+            <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+              <p className="text-[10px] font-semibold text-emerald-400/80 uppercase tracking-wider">
+                Completed
+              </p>
+              <p className="text-lg font-semibold text-emerald-400 tabular-nums leading-tight">
+                {completedCount}
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -697,7 +760,7 @@ export function WithdrawalTrackerView({
       {/* Filters + Table + Detail Drawer */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Request Table Column */}
-        <div className="xl:col-span-7 space-y-4 min-w-0">
+        <div className="xl:col-span-7 xl:sticky xl:top-6 xl:self-start space-y-4 min-w-0">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative min-w-0">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-white/30" />
@@ -729,79 +792,23 @@ export function WithdrawalTrackerView({
             </select>
           </div>
 
-          {/* Status Filter Tabs + Response Period Setting */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {(["All", ...WITHDRAWAL_STATUSES] as const).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={cn(
-                    "px-3.5 py-2 min-h-[36px] rounded-xl text-[10px] font-semibold uppercase tracking-widest border transition-colors",
-                    statusFilter === status
-                      ? "bg-white text-black border-white"
-                      : "bg-white/5 text-white/50 border-white/10 hover:text-white"
-                  )}
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-1.5">
-              <CalendarClock className="size-3.5 text-white/45 shrink-0" />
-              <label
-                htmlFor="tracker-response-period"
-                className="text-[10px] font-bold uppercase tracking-wider text-white/50 whitespace-nowrap"
-              >
-                Response Period
-              </label>
-              <select
-                id="tracker-response-period"
-                aria-label="Response deadline period"
-                value={
-                  RESPONSE_PERIOD_PRESETS.includes(
-                    responsePeriodDays as (typeof RESPONSE_PERIOD_PRESETS)[number]
-                  )
-                    ? String(responsePeriodDays)
-                    : "custom"
-                }
-                onChange={(e) => {
-                  if (e.target.value !== "custom") {
-                    handleResponsePeriodChange(Number(e.target.value));
-                  }
-                }}
-                className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
-              >
-                {RESPONSE_PERIOD_PRESETS.map((days) => (
-                  <option key={days} value={days} className="bg-zinc-900">
-                    {days} days
-                  </option>
-                ))}
-                {!RESPONSE_PERIOD_PRESETS.includes(
-                  responsePeriodDays as (typeof RESPONSE_PERIOD_PRESETS)[number]
-                ) && (
-                  <option value="custom" className="bg-zinc-900">
-                    {responsePeriodDays} days
-                  </option>
+          {/* Status Filter Tabs (single unbroken row) */}
+          <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            {(["All", ...WITHDRAWAL_STATUSES] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={cn(
+                  "px-3.5 py-2 min-h-[36px] rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap shrink-0",
+                  statusFilter === status
+                    ? "bg-white text-black border-white"
+                    : "bg-white/[0.04] text-white/60 border-white/10 hover:text-white hover:border-white/20"
                 )}
-              </select>
-              <input
-                type="number"
-                aria-label="Custom response period days"
-                min={MIN_RESPONSE_PERIOD_DAYS}
-                max={MAX_RESPONSE_PERIOD_DAYS}
-                value={responsePeriodDays}
-                onChange={(e) => {
-                  const parsed = Number(e.target.value);
-                  if (!Number.isNaN(parsed) && parsed > 0) {
-                    handleResponsePeriodChange(parsed);
-                  }
-                }}
-                className="w-12 bg-black/50 border border-white/10 rounded-lg px-1.5 py-0.5 text-xs font-bold text-white text-center focus:outline-none focus:border-white/30"
-              />
-            </div>
+              >
+                {status}
+              </button>
+            ))}
           </div>
 
           {/* Requests List (Cards on Mobile, Table on sm+) */}
@@ -997,74 +1004,148 @@ export function WithdrawalTrackerView({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
-                      "px-3 py-1 rounded-lg border text-[10px] font-semibold uppercase tracking-widest",
+                      "px-2.5 py-1 rounded-lg border text-[11px] font-semibold",
                       getStatusBadge(selectedDetail.status)
                     )}
                   >
                     {selectedDetail.status}
                   </span>
-                  <span className="text-[11px] text-white/40 flex items-center gap-1">
+                  <span className="text-[11px] text-white/45 flex items-center gap-1">
                     <Clock className="size-3" /> Submitted{" "}
                     {formatDateTime(selectedDetail.submittedAt)}
                   </span>
                 </div>
 
-                {selectedDetail.description && (
-                  <div className="p-4 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-white/35 flex items-center gap-1.5">
-                      <FileText className="size-3" /> Description
-                    </p>
-                    <p className="text-xs text-white/80 leading-relaxed">
-                      {selectedDetail.description}
-                    </p>
-                  </div>
-                )}
-
-                {/* Expected Response Deadline */}
-                {selectedCountdown && (
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50 flex items-center gap-1.5">
-                        <CalendarClock className="size-3.5 text-white/60" />{" "}
-                        Expected Response Deadline
-                      </p>
-                      <span
+                {/* Request Record Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Request record sections"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
+                >
+                  {(
+                    [
+                      { id: "details", label: "Details & Status" },
+                      { id: "letter", label: "Request Letter" },
+                      {
+                        id: "audit",
+                        label: `Audit History (${selectedDetail.auditHistory.length})`,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const isActive = activeDetailTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        role="tab"
+                        type="button"
+                        aria-selected={isActive}
+                        onClick={() => setActiveDetailTab(tab.id)}
                         className={cn(
-                          "inline-flex px-2.5 py-1 rounded-lg border text-[10px] font-bold tracking-wide",
-                          getCountdownBadgeClass(selectedCountdown.state)
+                          "px-2 py-2 rounded-lg text-[11px] font-semibold transition-colors text-center leading-tight",
+                          isActive
+                            ? "bg-white text-black"
+                            : "text-white/55 hover:text-white hover:bg-white/[0.06]"
                         )}
                       >
-                        {selectedCountdown.label}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-white/55">
-                        Expected Due Date ({responsePeriodDays}-day period)
-                      </span>
-                      <span className="font-bold text-white">
-                        {formatShortDate(selectedCountdown.dueDate)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-white/40 leading-relaxed">
-                      {RESPONSE_PERIOD_LIMITATION_NOTE}
-                    </p>
-                  </div>
-                )}
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                {/* Withdrawal Letter Generator & Email Handoff */}
-                {generatedLetter && (
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60 flex items-center gap-1.5">
-                        <Mail className="size-3.5 text-emerald-400" /> Formal Request Letter & Email Handoff
+                {/* Tab 1: Details & Status */}
+                {activeDetailTab === "details" && (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-black/40 border border-white/[0.08] space-y-1.5">
+                      <p className="text-[11px] font-medium text-white/45 flex items-center gap-1.5">
+                        <FileText className="size-3.5" /> Description
+                      </p>
+                      <p className="text-xs text-white/80 leading-relaxed">
+                        {selectedDetail.description?.trim() ||
+                          "No description provided for this request."}
                       </p>
                     </div>
 
+                    {/* Expected Response Deadline */}
+                    {selectedCountdown && (
+                      <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-white/75 flex items-center gap-1.5">
+                            <CalendarClock className="size-3.5 text-white/55" />{" "}
+                            Expected Response Deadline
+                          </p>
+                          <span
+                            className={cn(
+                              "inline-flex px-2.5 py-0.5 rounded-lg border text-[11px] font-semibold",
+                              getCountdownBadgeClass(selectedCountdown.state)
+                            )}
+                          >
+                            {selectedCountdown.label}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="text-white/55">
+                            Expected Due Date ({responsePeriodDays}-day period)
+                          </span>
+                          <span className="font-semibold text-white tabular-nums">
+                            {formatShortDate(selectedCountdown.dueDate)}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/40 leading-relaxed">
+                          {RESPONSE_PERIOD_LIMITATION_NOTE}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Status Update Form */}
+                    <form
+                      onSubmit={handleUpdateStatus}
+                      className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-3"
+                    >
+                      <p className="text-xs font-semibold text-white/75">
+                        Update Status (Appends New Audit Event)
+                      </p>
+                      <div className="space-y-3">
+                        <select
+                          aria-label="New status"
+                          value={nextStatus}
+                          onChange={(e) =>
+                            setNextStatus(e.target.value as WithdrawalStatus)
+                          }
+                          className="w-full h-10 min-h-[40px] px-3 bg-black/50 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-white/30"
+                        >
+                          {WITHDRAWAL_STATUSES.map((st) => (
+                            <option key={st} value={st} className="bg-zinc-900">
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                        <Input
+                          value={actionNote}
+                          onChange={(e) => setActionNote(e.target.value)}
+                          placeholder="Optional action note (preserved in audit trail)"
+                          className="h-10 min-h-[40px] bg-black/50 border-white/10 rounded-lg text-xs text-white placeholder:text-white/25"
+                        />
+                        <Button
+                          type="submit"
+                          disabled={isUpdating}
+                          className="w-full h-10 min-h-[40px] rounded-lg bg-white text-black hover:bg-zinc-200 font-semibold text-xs"
+                        >
+                          {isUpdating ? "Appending Event..." : "Save Status Update"}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+
+                {/* Tab 2: Request Letter */}
+                {activeDetailTab === "letter" && generatedLetter && (
+                  <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="letter-company-name"
-                          className="text-[10px] font-bold uppercase tracking-widest text-white/40"
+                          className="text-xs font-medium text-white/55"
                         >
                           Company Name
                         </Label>
@@ -1073,13 +1154,13 @@ export function WithdrawalTrackerView({
                           value={companyName}
                           onChange={(e) => setCompanyName(e.target.value)}
                           placeholder="e.g., Acme Corp"
-                          className="h-10 bg-black/50 border-white/10 rounded-xl text-xs text-white placeholder:text-white/25"
+                          className="h-10 bg-black/50 border-white/10 rounded-lg text-xs text-white placeholder:text-white/25"
                         />
                       </div>
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="letter-recipient-email"
-                          className="text-[10px] font-bold uppercase tracking-widest text-white/40"
+                          className="text-xs font-medium text-white/55"
                         >
                           Privacy Contact Email
                         </Label>
@@ -1092,7 +1173,7 @@ export function WithdrawalTrackerView({
                             if (emailError) setEmailError(null);
                           }}
                           placeholder="privacy@company.com"
-                          className="h-10 bg-black/50 border-white/10 rounded-xl text-xs text-white placeholder:text-white/25"
+                          className="h-10 bg-black/50 border-white/10 rounded-lg text-xs text-white placeholder:text-white/25"
                         />
                       </div>
                     </div>
@@ -1104,12 +1185,12 @@ export function WithdrawalTrackerView({
                     )}
 
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-                        Generated Letter Preview
+                      <p className="text-xs font-medium text-white/55 flex items-center gap-1.5">
+                        <Mail className="size-3.5 text-white/45" /> Formal Request Letter
                       </p>
                       <pre
                         aria-label="Generated withdrawal letter"
-                        className="p-3.5 rounded-xl bg-black/60 border border-white/10 text-xs text-white/80 whitespace-pre-wrap font-sans leading-relaxed max-h-52 overflow-y-auto"
+                        className="p-4 rounded-xl bg-black/50 border border-white/10 text-xs text-white/85 whitespace-pre-wrap font-sans leading-relaxed"
                       >
                         {generatedLetter.body}
                       </pre>
@@ -1120,7 +1201,7 @@ export function WithdrawalTrackerView({
                         type="button"
                         variant="outline"
                         onClick={handleCopyLetter}
-                        className="flex-1 h-10 rounded-xl border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white gap-2"
+                        className="flex-1 h-10 rounded-lg border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-white gap-2"
                       >
                         {copiedLetter ? (
                           <>
@@ -1135,7 +1216,7 @@ export function WithdrawalTrackerView({
                       <Button
                         type="button"
                         onClick={handleSendViaEmail}
-                        className="flex-1 h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-semibold uppercase tracking-wider gap-2"
+                        className="flex-1 h-10 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold gap-2"
                       >
                         <Send className="size-3.5" /> Send via Email
                       </Button>
@@ -1144,11 +1225,11 @@ export function WithdrawalTrackerView({
                     {activeHandoff?.status === "initiated" && (
                       <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
                         <div className="space-y-1">
-                          <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                          <p className="text-xs font-semibold text-amber-300">
                             Email Handoff Initiated
                           </p>
                           <p className="text-xs text-amber-100/85 leading-relaxed">
-                            Opened your email application for{" "}
+                            Opened Gmail compose for{" "}
                             <span className="font-semibold text-white">
                               {activeHandoff.recipient}
                             </span>
@@ -1160,7 +1241,7 @@ export function WithdrawalTrackerView({
                             type="button"
                             onClick={handleConfirmEmailSent}
                             disabled={isConfirmingEmail}
-                            className="h-9 px-3.5 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold uppercase tracking-wider"
+                            className="h-9 px-3.5 rounded-lg bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold"
                           >
                             {isConfirmingEmail
                               ? "Recording..."
@@ -1171,7 +1252,7 @@ export function WithdrawalTrackerView({
                             variant="outline"
                             onClick={handleDismissHandoff}
                             disabled={isConfirmingEmail}
-                            className="h-9 px-3.5 rounded-xl border-white/15 bg-transparent hover:bg-white/10 text-xs font-semibold text-white/75"
+                            className="h-9 px-3.5 rounded-lg border-white/15 bg-transparent hover:bg-white/10 text-xs font-medium text-white/75"
                           >
                             Cancel
                           </Button>
@@ -1183,7 +1264,7 @@ export function WithdrawalTrackerView({
                       <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5">
                         <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-emerald-200/90 leading-relaxed">
-                          <span className="font-bold text-emerald-300">
+                          <span className="font-semibold text-emerald-300">
                             User-Confirmed Email Sent:
                           </span>{" "}
                           Confirmed sent to {activeHandoff.recipient}
@@ -1196,96 +1277,67 @@ export function WithdrawalTrackerView({
                   </div>
                 )}
 
-                {/* Status Update Form */}
-                <form
-                  onSubmit={handleUpdateStatus}
-                  className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4"
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50">
-                    Update Status (Appends New Audit Event)
-                  </p>
-                  <div className="space-y-3">
-                    <select
-                      aria-label="New status"
-                      value={nextStatus}
-                      onChange={(e) =>
-                        setNextStatus(e.target.value as WithdrawalStatus)
-                      }
-                      className="w-full h-11 min-h-[44px] px-3 bg-black/50 border border-white/10 rounded-xl text-base sm:text-sm text-white focus:outline-none focus:border-white/30"
-                    >
-                      {WITHDRAWAL_STATUSES.map((st) => (
-                        <option key={st} value={st} className="bg-zinc-900">
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                    <Input
-                      value={actionNote}
-                      onChange={(e) => setActionNote(e.target.value)}
-                      placeholder="Optional action note (preserved in audit trail)..."
-                      className="h-11 min-h-[44px] bg-black/50 border-white/10 rounded-xl text-base sm:text-xs text-white placeholder:text-white/25"
-                    />
-                    <Button
-                      type="submit"
-                      disabled={isUpdating}
-                      className="w-full h-11 min-h-[44px] rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs uppercase tracking-widest"
-                    >
-                      {isUpdating ? "Appending Event..." : "Save Status Update"}
-                    </Button>
-                  </div>
-                </form>
+                {/* Tab 3: Audit History */}
+                {activeDetailTab === "audit" && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-semibold text-white/75 flex items-center gap-2">
+                        <History className="size-4 text-emerald-400" /> Audit History (
+                        {selectedDetail.auditHistory.length})
+                      </h4>
+                      <span className="text-[11px] text-white/40">
+                        Append-only
+                      </span>
+                    </div>
 
-                {/* Immutable Chronological Audit History */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-semibold uppercase tracking-widest text-white/60 flex items-center gap-2">
-                      <History className="size-4 text-emerald-400" /> Audit History (
-                      {selectedDetail.auditHistory.length})
-                    </h4>
-                    <span className="text-[10px] text-white/30 uppercase tracking-wider">
-                      Append-Only
-                    </span>
-                  </div>
-
-                  <div className="space-y-4 border-l border-white/10 pl-4 ml-1.5">
-                    {selectedDetail.auditHistory.map((evt, idx) => (
-                      <div key={evt.id} className="relative space-y-1">
-                        <div
-                          className={cn(
-                            "absolute -left-[21px] top-1 size-2.5 rounded-full border-2 border-black",
-                            idx === selectedDetail.auditHistory.length - 1
-                              ? "bg-emerald-400"
-                              : "bg-white/40"
-                          )}
-                        />
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-white">
-                          {evt.previousStatus ? (
-                            <>
-                              <span className="text-white/50">
-                                {evt.previousStatus}
-                              </span>
-                              <ArrowRight className="size-3 text-white/30" />
-                              <span>{evt.newStatus}</span>
-                            </>
-                          ) : (
-                            <span className="flex items-center gap-1.5">
-                              <CheckCircle2 className="size-3 text-emerald-400" />
-                              {evt.newStatus}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-white/35">
-                          {formatDateTime(evt.timestamp)}
+                    {selectedDetail.auditHistory.length === 0 ? (
+                      <div className="p-6 rounded-xl bg-black/40 border border-white/[0.08] text-center">
+                        <p className="text-xs text-secondary">
+                          No audit events recorded yet.
                         </p>
-                        {evt.note && (
-                          <p className="text-xs text-white/65 leading-relaxed pt-0.5">
-                            {evt.note}
-                          </p>
-                        )}
                       </div>
-                    ))}
+                    ) : (
+                      <div className="space-y-4 border-l border-white/10 pl-4 ml-1.5">
+                        {selectedDetail.auditHistory.map((evt, idx) => (
+                          <div key={evt.id} className="relative space-y-1">
+                            <div
+                              className={cn(
+                                "absolute -left-[21px] top-1 size-2.5 rounded-full border-2 border-black",
+                                idx === selectedDetail.auditHistory.length - 1
+                                  ? "bg-emerald-400"
+                                  : "bg-white/40"
+                              )}
+                            />
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-white">
+                              {evt.previousStatus ? (
+                                <>
+                                  <span className="text-white/50">
+                                    {evt.previousStatus}
+                                  </span>
+                                  <ArrowRight className="size-3 text-white/30" />
+                                  <span>{evt.newStatus}</span>
+                                </>
+                              ) : (
+                                <span className="flex items-center gap-1.5">
+                                  <CheckCircle2 className="size-3 text-emerald-400" />
+                                  {evt.newStatus}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-white/40 tabular-nums">
+                              {formatDateTime(evt.timestamp)}
+                            </p>
+                            {evt.note && (
+                              <p className="text-xs text-white/70 leading-relaxed pt-0.5">
+                                {evt.note}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
+                )}
               </motion.div>
             ) : (
               <div className="glass p-8 sm:p-12 rounded-xl sm:rounded-2xl border-white/5 text-center space-y-3">
