@@ -7,6 +7,7 @@ This file defines rules, conventions, installed tooling, and verification requir
 ## 1. Project Identity & Boundaries
 
 - **Project:** ConsentIQ — AI-powered consent intelligence platform.
+- **Documentation Index:** See [docs/README.md](./docs/README.md) for the central index of all project documentation in `docs/`.
 - **Source of Truth:** The existing codebase in `C:\Hackathon1\ConsentIQ`. Do not invent features, endpoints, or database tables, and do not import schemas or workflows from unrelated projects (such as Academio or ACE).
 - **Honest Status:** Distinguish `IMPLEMENTED`, `PARTIALLY IMPLEMENTED`, `PLANNED`, and `NOT VERIFIED`. Keep `Demo Preview` indicators accurate until live backend endpoints are verified.
 

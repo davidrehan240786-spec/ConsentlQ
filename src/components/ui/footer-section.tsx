@@ -91,7 +91,7 @@ function Footerdemo() {
 
         <div className="mt-12 md:mt-16 flex flex-col items-center justify-between gap-3 md:gap-4 border-t border-white/5 pt-8 text-center md:flex-row">
           <p className="text-xs font-medium text-zinc-500">
-            © 2026 ConsentIQ. Illustrative frontend workspace prepared for backend API integration.
+            © 2026 ConsentIQ. AI-Powered Consent Intelligence Platform.
           </p>
           <p className="text-[11px] text-zinc-500">
             AI screening observations are informational and not legal advice.

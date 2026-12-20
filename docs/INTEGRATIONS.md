@@ -19,6 +19,7 @@
 
 | Integration | Declared Dependency / Env | Purpose | Status |
 |---|---|---|---|
-| **Google Gemini AI** | `@google/genai` (`^1.29.0`), `GEMINI_API_KEY` in `.env.example` | Server-side policy analysis (`POST /api/analyze`) | `PLANNED` (not wired; no backend server exists yet; note `src/lib/mock-data.ts` line 367 still mentions "OpenAI service" in demo copy) |
+| `@supabase/supabase-js` (`^2.x`) | Supabase Auth, PostgreSQL queries/RPCs, and Edge Function invocation (`src/lib/supabase.ts`) | `IMPLEMENTED` (Live runtime `NOT VERIFIED` without credentials) |
+| **Google Gemini AI (Edge Function)** | `@google/genai` (`^1.29.0`) inside `supabase/functions/analyze-policy/index.ts` | Server-side policy analysis using `GEMINI_API_KEY` secret | `IMPLEMENTED` (Deployment & live call `NOT VERIFIED`) |
 | **Express Server** | `express` (`^4.21.2`), `@types/express`, `dotenv` (`^17.2.3`), `tsx` (`^4.21.0`) | HTTP API server for `/api/health`, `/api/analyze`, `/api/withdrawals`, `/api/auth/*` | `PLANNED` (dependencies installed; no server files exist) |
 | **Backend Database** | None installed yet | Persistent storage for `WithdrawalRequest` and `AuditEvent` records | `PLANNED` |

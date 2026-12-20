@@ -1,5 +1,5 @@
-import SignUpPage from "./ui/animated-characters-signup-page";
+import AuthSplitPage from "@/components/ui/animated-characters-auth-page";
 
 export default function SignUp() {
-  return <SignUpPage />;
+  return <AuthSplitPage initialMode="signup" />;
 }

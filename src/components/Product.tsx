@@ -39,9 +39,9 @@ export default function Product() {
     },
   ];
 
-  const illustrativeCards = [
+  const sampleCards = [
     {
-      date: "Illustrative Example",
+      date: "Sample Example",
       label: "Withdrawal Lifecycle",
       color: "bg-emerald-500/15",
       icon: <ClipboardList className="text-emerald-400" />,
@@ -50,7 +50,7 @@ export default function Product() {
       status: "4 Tracked Stages",
     },
     {
-      date: "Illustrative Preview",
+      date: "Sample Preview",
       label: "Risk Screening Mix",
       color: "bg-amber-500/15",
       icon: <AlertTriangle className="text-amber-400" />,
@@ -77,9 +77,9 @@ export default function Product() {
             <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-widest text-white/40 font-bold">
-                <span>Illustrative Policy Input</span>
+                <span>Sample Policy Input</span>
                 <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 whitespace-nowrap">
-                  Demo Example
+                  Example
                 </span>
               </div>
               <div className="flex justify-end">
@@ -113,7 +113,7 @@ export default function Product() {
               Submit pasted privacy policy text or attach a PDF document to receive a single structured response containing an executive summary, clause-wise plain-language translations, risk observations, and missing policy disclosures.
             </p>
             <p className="text-xs text-white/40 leading-relaxed">
-              Example shown above is illustrative demo content. Live AI processing is handled securely by the backend service (<code className="text-white/60">POST /api/analyze</code>).
+              Example shown above is a sample screening. Live AI processing is handled securely by the backend Edge Function.
             </p>
           </div>
         </div>
@@ -151,11 +151,11 @@ export default function Product() {
         </div>
       </div>
 
-      {/* 3. Illustrative Trend Views */}
+      {/* 3. Sample Trend Views */}
       <div className="max-w-[1200px] mx-auto animate-on-scroll">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
           <div className="flex gap-4 md:gap-6 overflow-x-auto pt-4 pb-8 hide-scrollbar px-4 -mx-4 md:px-2 md:mx-0 snap-x snap-mandatory min-w-0">
-            {illustrativeCards.map((card, i) => (
+            {sampleCards.map((card, i) => (
               <div
                 key={i}
                 className={`flex-shrink-0 snap-center w-56 sm:w-60 md:w-64 glass p-5 sm:p-6 md:p-8 rounded-[2rem] md:rounded-[3rem] transition-all duration-500 relative overflow-hidden ${

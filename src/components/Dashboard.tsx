@@ -9,13 +9,12 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  LogOut,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { TextRoll } from "@/components/ui/animated-menu";
-import { useAuth } from "@/lib/auth-context";
-import { checkApiHealth, listWithdrawals } from "@/lib/api";
+import { checkApiHealth, listPolicyAnalyses, listWithdrawals } from "@/lib/api";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { DEMO_ANALYSIS_RESULT } from "@/lib/mock-data";
 import type {
   HealthResponse,
@@ -72,19 +71,22 @@ export default function Dashboard({
   initialSection = "Dashboard",
 }: DashboardProps) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
 
   const [activeSection, setActiveSection] =
     useState<DashboardSection>(initialSection);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [analyses, setAnalyses] = useState<PolicyAnalysisResult[]>([
-    DEMO_ANALYSIS_RESULT,
-  ]);
+  const [analyses, setAnalyses] = useState<PolicyAnalysisResult[]>(
+    isSupabaseConfigured ? [] : [DEMO_ANALYSIS_RESULT]
+  );
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
-  const [dataMode, setDataMode] = useState<"live" | "demo">("demo");
+  const [dataMode, setDataMode] = useState<"live" | "demo">(
+    isSupabaseConfigured ? "live" : "demo"
+  );
   const [isLoadingWithdrawals, setIsLoadingWithdrawals] = useState(true);
+  const [isLoadingAnalyses, setIsLoadingAnalyses] = useState(isSupabaseConfigured);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [focusPolicyTab, setFocusPolicyTab] = useState<"all" | "risks">("all");
   const [selectedWithdrawalId, setSelectedWithdrawalId] = useState<
     string | null
@@ -97,19 +99,24 @@ export default function Dashboard({
   useEffect(() => {
     let mounted = true;
     async function bootstrap() {
-      const [healthRes, withdrawalRes] = await Promise.all([
+      const [healthRes, withdrawalRes, analysesRes] = await Promise.all([
         checkApiHealth(),
         listWithdrawals(),
+        listPolicyAnalyses(),
       ]);
       if (!mounted) return;
       setHealth(healthRes);
       setWithdrawals(withdrawalRes.items);
+      setAnalyses(analysesRes.items);
+      const errors = [withdrawalRes.error, analysesRes.error].filter(Boolean);
+      setLoadError(errors.length > 0 ? errors.join(" • ") : null);
       setDataMode(
         healthRes.mode === "live" || withdrawalRes.mode === "live"
           ? "live"
           : "demo"
       );
       setIsLoadingWithdrawals(false);
+      setIsLoadingAnalyses(false);
     }
     bootstrap();
     return () => {
@@ -148,7 +155,11 @@ export default function Dashboard({
   const renderSection = () => {
     switch (activeSection) {
       case "Policy Analysis":
-        return (
+        return isLoadingAnalyses ? (
+          <div className="glass p-12 rounded-[2.5rem] border-white/5 text-center text-sm text-secondary">
+            Loading saved policy analyses...
+          </div>
+        ) : (
           <PolicyAnalysisView
             latestResult={analyses[0] || null}
             history={analyses}
@@ -291,25 +302,6 @@ export default function Dashboard({
               </TextRoll>
             )}
           </Link>
-          <button
-            type="button"
-            title={isCollapsed ? "Sign Out" : undefined}
-            onClick={async () => {
-              await logout();
-              navigate("/login", { replace: true });
-            }}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-secondary hover:text-white hover:bg-white/5 transition-all group",
-              isCollapsed && "justify-center px-0"
-            )}
-          >
-            <LogOut className="size-5 shrink-0 group-hover:translate-x-1 transition-transform" />
-            {!isCollapsed && (
-              <TextRoll className="font-bold text-sm tracking-wide">
-                Sign Out
-              </TextRoll>
-            )}
-          </button>
         </div>
       </aside>
 
@@ -362,24 +354,34 @@ export default function Dashboard({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNavigate("Settings / About")}
-              className={cn(
-                "px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-full border text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest whitespace-nowrap transition-colors",
-                health?.mode === "live"
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-300 border-amber-500/20 hover:bg-amber-500/20"
-              )}
-            >
-              {health?.mode === "live" ? "API Connected" : "Demo Preview"}
-            </button>
-          </div>
+          {health?.mode === "live" && (
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleNavigate("Settings / About")}
+                className={cn(
+                  "px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-full border text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest whitespace-nowrap transition-colors",
+                  health.status === "ok"
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                    : "bg-red-500/10 text-red-300 border-red-500/20 hover:bg-red-500/20"
+                )}
+              >
+                {health.status === "ok" ? "Workspace Connected" : "Connection Issue"}
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Section Content */}
-        <div className="px-4 sm:px-6 md:px-10 py-5 sm:py-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 max-w-7xl mx-auto">
+        <div className="px-4 sm:px-6 md:px-10 py-5 sm:py-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 max-w-7xl mx-auto space-y-5">
+          {loadError && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs text-red-300"
+            >
+              Failed to load saved Supabase records: {loadError}
+            </div>
+          )}
           {renderSection()}
         </div>
       </main>

@@ -20,9 +20,9 @@ export function FAQAccordionBlock() {
         "No. Findings surfaced by the Consent Reality & Risk Checker (High, Medium, Low, and Informational) are AI-generated screening observations designed to assist internal review. They do not constitute legal advice or formal compliance determinations.",
     },
     {
-      question: "Is the current preview using live AI or demo data?",
+      question: "How does ConsentIQ process privacy policies?",
       answer:
-        "The frontend is wired to call GET /api/health, POST /api/analyze, and the /api/withdrawals endpoints. When backend endpoints are unavailable, ConsentIQ clearly labels its fallback output as Demo Preview Mode—never presenting mock output as genuine AI analysis.",
+        "ConsentIQ sends your submitted policy text or uploaded PDF/TXT file to its secure Supabase Edge Function for structured Gemini AI screening, storing results under your authenticated account.",
     },
     {
       question: "How does the Withdrawal Tracker maintain audit evidence?",

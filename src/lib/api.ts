@@ -1,4 +1,5 @@
 import type {
+  AuditEvent,
   CreateWithdrawalPayload,
   HealthResponse,
   PolicyAnalysisResult,
@@ -7,15 +8,17 @@ import type {
 } from "./consent-types";
 import {
   AI_SCREENING_DISCLAIMER,
+  DEMO_ANALYSIS_RESULT,
   INITIAL_DEMO_WITHDRAWALS,
   buildDemoPolicyAnalysis,
 } from "./mock-data";
+import { isSupabaseConfigured, supabase } from "./supabase";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 /**
- * In-memory frontend preview store used strictly when the backend database API
- * endpoints are unreachable. Never treated as permanent database storage.
+ * In-memory frontend preview store used strictly when Supabase / backend
+ * database endpoints are unconfigured or unreachable.
  */
 let demoWithdrawalsStore: WithdrawalRequest[] = INITIAL_DEMO_WITHDRAWALS.map(
   (item) => ({
@@ -28,6 +31,54 @@ function generateId(prefix: string): string {
   const randomPart = Math.random().toString(36).slice(2, 6).toUpperCase();
   const timePart = Date.now().toString().slice(-4);
   return `${prefix}-${new Date().getFullYear()}-${timePart}${randomPart}`;
+}
+
+interface DbAuditEventRow {
+  id: string;
+  previous_status: AuditEvent["previousStatus"];
+  new_status: AuditEvent["newStatus"];
+  timestamp: string;
+  note: string | null;
+}
+
+interface DbWithdrawalRow {
+  id: string;
+  reference_id: string;
+  request_type: WithdrawalRequest["requestType"];
+  description: string | null;
+  status: WithdrawalRequest["status"];
+  submitted_at: string;
+  updated_at: string;
+  withdrawal_audit_events?: DbAuditEventRow[];
+}
+
+function mapWithdrawalRow(row: DbWithdrawalRow): WithdrawalRequest {
+  const events = Array.isArray(row.withdrawal_audit_events)
+    ? [...row.withdrawal_audit_events]
+        .sort(
+          (a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        )
+        .map((evt) => ({
+          id: evt.id,
+          previousStatus: evt.previous_status,
+          newStatus: evt.new_status,
+          timestamp: evt.timestamp,
+          note: evt.note ?? undefined,
+        }))
+    : [];
+
+  return {
+    id: row.id,
+    referenceId: row.reference_id,
+    requestType: row.request_type,
+    description: row.description ?? undefined,
+    status: row.status,
+    submittedAt: row.submitted_at,
+    updatedAt: row.updated_at,
+    auditHistory: events,
+    isDemo: false,
+  };
 }
 
 async function fetchJson<T>(
@@ -73,9 +124,36 @@ async function fetchJson<T>(
 }
 
 /**
- * GET /api/health
+ * Health check: verifies Supabase connectivity when configured, or falls back
+ * to GET /api/health and Demo Preview mode.
  */
 export async function checkApiHealth(): Promise<HealthResponse> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from("withdrawal_requests")
+      .select("id", { count: "exact", head: true });
+
+    if (!error) {
+      return {
+        status: "ok",
+        service: "ConsentIQ Supabase Backend",
+        aiConfigured: true,
+        databaseConnected: true,
+        timestamp: new Date().toISOString(),
+        mode: "live",
+      };
+    }
+
+    return {
+      status: "unavailable",
+      service: "ConsentIQ Supabase Backend",
+      aiConfigured: false,
+      databaseConnected: false,
+      timestamp: new Date().toISOString(),
+      mode: "live",
+    };
+  }
+
   const res = await fetchJson<Partial<HealthResponse>>("/api/health", {
     method: "GET",
   });
@@ -103,71 +181,179 @@ export async function checkApiHealth(): Promise<HealthResponse> {
 }
 
 /**
- * POST /api/analyze
- * Single request returning structured { summary, clauses[], risks[], missingInformation[] }.
- * Falls back to clearly labelled demo preview when backend is not yet connected.
+ * Lists saved policy analyses from Supabase when configured, or returns
+ * the illustrative demo result in preview mode.
+ */
+export async function listPolicyAnalyses(): Promise<{
+  items: PolicyAnalysisResult[];
+  mode: "live" | "demo";
+  error?: string;
+}> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("policy_analyses")
+      .select("*")
+      .order("analyzed_at", { ascending: false });
+
+    if (error) {
+      return { items: [], mode: "live", error: error.message };
+    }
+
+    const items: PolicyAnalysisResult[] = (data || []).map((row) => ({
+      id: String(row.id),
+      documentName: row.document_name ?? undefined,
+      analyzedAt: String(row.analyzed_at),
+      wordCount: Number(row.word_count ?? 0),
+      summary: String(row.summary ?? ""),
+      clauses: Array.isArray(row.clauses) ? row.clauses : [],
+      risks: Array.isArray(row.risks) ? row.risks : [],
+      missingInformation: Array.isArray(row.missing_information)
+        ? row.missing_information
+        : [],
+      dataMode: "live",
+      disclaimer: String(row.disclaimer || AI_SCREENING_DISCLAIMER),
+    }));
+    return { items, mode: "live" };
+  }
+
+  return { items: [DEMO_ANALYSIS_RESULT], mode: "demo" };
+}
+
+/**
+ * Invokes Supabase Edge Function `analyze-policy` (Gemini AI) and persists
+ * the result to `policy_analyses` when configured. Falls back to Demo Preview
+ * when Supabase or the Edge Function is unavailable.
  */
 export async function analyzePolicy(input: {
   policyText: string;
   file?: File | null;
 }): Promise<{ result: PolicyAnalysisResult; notice?: string }> {
-  let body: BodyInit;
-  if (input.file) {
-    const formData = new FormData();
-    formData.append("file", input.file);
-    if (input.policyText.trim()) {
-      formData.append("policyText", input.policyText.trim());
+  if (isSupabaseConfigured && supabase) {
+    let body: FormData | Record<string, string>;
+    if (input.file) {
+      const formData = new FormData();
+      formData.append("file", input.file);
+      if (input.policyText.trim()) {
+        formData.append("policyText", input.policyText.trim());
+      }
+      body = formData;
+    } else {
+      body = { policyText: input.policyText.trim() };
     }
-    body = formData;
-  } else {
-    body = JSON.stringify({ policyText: input.policyText.trim() });
-  }
 
-  const res = await fetchJson<Partial<PolicyAnalysisResult>>("/api/analyze", {
-    method: "POST",
-    body,
-  });
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-  if (res.ok && res.data?.summary) {
-    return {
-      result: {
-        id: res.data.id || generateId("POL"),
+    const { data, error } = await supabase.functions.invoke<
+      Partial<PolicyAnalysisResult>
+    >("analyze-policy", {
+      body,
+      headers: session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : undefined,
+    });
+
+    if (!error && data?.summary) {
+      const liveResult: PolicyAnalysisResult = {
+        id: data.id || generateId("POL"),
         documentName:
-          res.data.documentName || input.file?.name || "Submitted Privacy Policy",
-        analyzedAt: res.data.analyzedAt || new Date().toISOString(),
+          data.documentName || input.file?.name || "Submitted Privacy Policy",
+        analyzedAt: data.analyzedAt || new Date().toISOString(),
         wordCount:
-          res.data.wordCount ??
+          data.wordCount ??
           input.policyText.trim().split(/\s+/).filter(Boolean).length,
-        summary: res.data.summary,
-        clauses: Array.isArray(res.data.clauses) ? res.data.clauses : [],
-        risks: Array.isArray(res.data.risks) ? res.data.risks : [],
-        missingInformation: Array.isArray(res.data.missingInformation)
-          ? res.data.missingInformation
+        summary: data.summary,
+        clauses: Array.isArray(data.clauses) ? data.clauses : [],
+        risks: Array.isArray(data.risks) ? data.risks : [],
+        missingInformation: Array.isArray(data.missingInformation)
+          ? data.missingInformation
           : [],
         dataMode: "live",
-        disclaimer: res.data.disclaimer || AI_SCREENING_DISCLAIMER,
-      },
-    };
+        disclaimer: data.disclaimer || AI_SCREENING_DISCLAIMER,
+      };
+
+      const { error: saveError } = await supabase.from("policy_analyses").insert({
+        id: liveResult.id,
+        document_name: liveResult.documentName ?? null,
+        analyzed_at: liveResult.analyzedAt,
+        word_count: liveResult.wordCount,
+        summary: liveResult.summary,
+        clauses: liveResult.clauses,
+        risks: liveResult.risks,
+        missing_information: liveResult.missingInformation,
+        disclaimer: liveResult.disclaimer,
+      });
+
+      if (saveError) {
+        return {
+          result: liveResult,
+          notice: `Analysis completed, but saving to Supabase failed: ${saveError.message}`,
+        };
+      }
+
+      return { result: liveResult };
+    }
+
+    let errorMessage =
+      error?.message ||
+      "Policy analysis failed via analyze-policy Edge Function. Please ensure you are signed in and try again.";
+
+    const errContext = (error as { context?: { json?: () => Promise<unknown> } } | null)
+      ?.context;
+    if (errContext && typeof errContext.json === "function") {
+      try {
+        const errBody = (await errContext.json()) as {
+          error?: unknown;
+          message?: unknown;
+        };
+        if (errBody?.error || errBody?.message) {
+          errorMessage = String(errBody.error || errBody.message);
+        }
+      } catch {
+        // ignore non-JSON error context
+      }
+    }
+
+    throw new Error(errorMessage);
   }
 
-  // Simulate realistic brief processing feedback while clearly marking output as demo
+  // Intentional local-session fallback when Supabase is unconfigured (no /api/analyze fetch)
   await new Promise((resolve) => setTimeout(resolve, 650));
 
   const demoResult = buildDemoPolicyAnalysis(input.policyText, input.file?.name);
   return {
     result: demoResult,
-    notice:
-      "Backend endpoint POST /api/analyze is not connected. Displaying an illustrative demo preview—not a genuine AI analysis.",
+    notice: "Local screening mode active (Supabase not configured).",
   };
 }
 
 /**
- * GET /api/withdrawals
+ * Lists withdrawal requests and their immutable audit events.
  */
 export async function listWithdrawals(): Promise<{
   items: WithdrawalRequest[];
   mode: "live" | "demo";
+  error?: string;
 }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("withdrawal_requests")
+      .select(
+        "id, reference_id, request_type, description, status, submitted_at, updated_at, withdrawal_audit_events(id, previous_status, new_status, timestamp, note)"
+      )
+      .order("submitted_at", { ascending: false });
+
+    if (error) {
+      return { items: [], mode: "live", error: error.message };
+    }
+
+    return {
+      items: ((data || []) as unknown as DbWithdrawalRow[]).map(mapWithdrawalRow),
+      mode: "live",
+    };
+  }
+
   const res = await fetchJson<
     WithdrawalRequest[] | { items: WithdrawalRequest[] }
   >("/api/withdrawals", { method: "GET" });
@@ -196,11 +382,30 @@ export async function listWithdrawals(): Promise<{
 }
 
 /**
- * GET /api/withdrawals/:id
+ * Fetches a single withdrawal request and its immutable audit history.
  */
 export async function getWithdrawalById(
   id: string
 ): Promise<{ item: WithdrawalRequest | null; mode: "live" | "demo" }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("withdrawal_requests")
+      .select(
+        "id, reference_id, request_type, description, status, submitted_at, updated_at, withdrawal_audit_events(id, previous_status, new_status, timestamp, note)"
+      )
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return {
+      item: data ? mapWithdrawalRow(data as unknown as DbWithdrawalRow) : null,
+      mode: "live",
+    };
+  }
+
   const res = await fetchJson<WithdrawalRequest>(
     `/api/withdrawals/${encodeURIComponent(id)}`,
     { method: "GET" }
@@ -223,11 +428,35 @@ export async function getWithdrawalById(
 }
 
 /**
- * POST /api/withdrawals
+ * Creates a new withdrawal request. In Supabase mode, the database trigger
+ * automatically creates the initial immutable audit event.
  */
 export async function createWithdrawal(
   payload: CreateWithdrawalPayload
 ): Promise<{ item: WithdrawalRequest; mode: "live" | "demo" }> {
+  if (isSupabaseConfigured && supabase) {
+    const newId = generateId("WD");
+    const { error: insertError } = await supabase
+      .from("withdrawal_requests")
+      .insert({
+        id: newId,
+        reference_id: payload.referenceId.trim(),
+        request_type: payload.requestType,
+        description: payload.description?.trim() || null,
+        status: "Submitted",
+      });
+
+    if (insertError) {
+      throw new Error(insertError.message);
+    }
+
+    const fetched = await getWithdrawalById(newId);
+    if (!fetched.item) {
+      throw new Error("Withdrawal request was created but could not be loaded.");
+    }
+    return { item: fetched.item, mode: "live" };
+  }
+
   const res = await fetchJson<WithdrawalRequest>("/api/withdrawals", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -269,13 +498,33 @@ export async function createWithdrawal(
 }
 
 /**
- * PATCH /api/withdrawals/:id
- * Appends a new immutable audit event on every status change.
+ * Updates withdrawal status via the server-side `update_withdrawal_status` RPC
+ * in Supabase mode, enforcing valid transitions and immutable audit history.
  */
 export async function updateWithdrawalStatus(
   id: string,
   payload: UpdateWithdrawalPayload
 ): Promise<{ item: WithdrawalRequest; mode: "live" | "demo" }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc("update_withdrawal_status", {
+      p_id: id,
+      p_status: payload.status,
+      p_note: payload.note?.trim() || null,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return {
+      item: {
+        ...(data as WithdrawalRequest),
+        isDemo: false,
+      },
+      mode: "live",
+    };
+  }
+
   const res = await fetchJson<WithdrawalRequest>(
     `/api/withdrawals/${encodeURIComponent(id)}`,
     {

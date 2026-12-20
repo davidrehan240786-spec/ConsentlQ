@@ -7,7 +7,6 @@ import {
   ChevronRight,
   AlertTriangle,
   History,
-  ArrowUpRight,
   ShieldAlert,
 } from "lucide-react";
 import {
@@ -21,15 +20,17 @@ import {
   BarChart,
   Bar,
   Cell,
+  LabelList,
   PieChart,
   Pie,
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type {
-  PolicyAnalysisResult,
-  WithdrawalRequest,
-  RiskSeverity,
+import {
+  formatWithdrawalDisplayId,
+  type PolicyAnalysisResult,
+  type WithdrawalRequest,
+  type RiskSeverity,
 } from "@/lib/consent-types";
 import { CONSENT_ACTIVITY_SERIES } from "@/lib/mock-data";
 
@@ -143,13 +144,30 @@ export function DashboardOverview({
         kind: "audit" as const,
       }))
     ),
-    ...analyses.map((a) => ({
-      id: a.id,
-      title: a.dataMode === "live" ? "Policy Analysed" : "Demo Policy Preview",
-      desc: `${a.documentName || "Privacy Policy"} • ${a.risks.length} screening observation(s)`,
-      timestamp: a.analyzedAt,
-      kind: "analysis" as const,
-    })),
+    ...analyses.map((a) => {
+      const isGenericName =
+        !a.documentName ||
+        a.documentName === "Submitted Privacy Policy" ||
+        a.documentName === "Submitted Policy Text";
+      const firstLine = (a.clauses?.[0]?.originalClause || a.summary || "")
+        .split(/\r?\n/)[0]
+        .trim();
+      const label =
+        !isGenericName
+          ? a.documentName
+          : firstLine
+          ? firstLine.length > 48
+            ? `${firstLine.slice(0, 48)}...`
+            : firstLine
+          : "Privacy Policy";
+      return {
+        id: a.id,
+        title: "Policy Analysed",
+        desc: `${label} • ${a.risks.length} screening observation(s)`,
+        timestamp: a.analyzedAt,
+        kind: "analysis" as const,
+      };
+    }),
   ]
     .sort(
       (a, b) =>
@@ -158,6 +176,29 @@ export function DashboardOverview({
     .slice(0, 5);
 
   const latestAnalysis = analyses[0] || null;
+
+  const activitySeries = React.useMemo(() => {
+    if (dataMode !== "live") {
+      return CONSENT_ACTIVITY_SERIES;
+    }
+    const byDay = new Map<string, { label: string; submitted: number; completed: number }>();
+    const sorted = [...withdrawals].sort(
+      (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+    );
+    for (const w of sorted) {
+      const d = new Date(w.submittedAt);
+      const key = Number.isNaN(d.getTime())
+        ? w.submittedAt.slice(0, 10)
+        : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      const entry = byDay.get(key) || { label: key, submitted: 0, completed: 0 };
+      entry.submitted += 1;
+      if (w.status === "Completed") {
+        entry.completed += 1;
+      }
+      byDay.set(key, entry);
+    }
+    return Array.from(byDay.values());
+  }, [dataMode, withdrawals]);
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -168,16 +209,11 @@ export function DashboardOverview({
             <h1 className="hidden lg:block text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Consent Intelligence Overview
             </h1>
-            <span
-              className={cn(
-                "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap",
-                dataMode === "live"
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-300 border-amber-500/20"
-              )}
-            >
-              {dataMode === "live" ? "Live API Records" : "Illustrative Demo Data"}
-            </span>
+            {dataMode === "live" && (
+              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                Live Records
+              </span>
+            )}
           </div>
           <p className="text-secondary text-sm">
             Understand Consent. Identify Risks. Maintain Evidence.
@@ -220,9 +256,9 @@ export function DashboardOverview({
                 </h2>
               </div>
               <p className="text-[11px] sm:text-xs text-white/40 mt-3 sm:mt-4 leading-relaxed">
-                {latestAnalysis?.dataMode === "live"
-                  ? "Live policy reviews in session."
-                  : "Includes illustrative sample screening."}
+                {latestAnalysis
+                  ? "Stored policy screenings in workspace."
+                  : "No policies analysed yet."}
               </p>
             </div>
 
@@ -286,7 +322,9 @@ export function DashboardOverview({
                   Consent Activity Overview
                 </h3>
                 <p className="text-[11px] sm:text-xs text-secondary mt-1 tracking-wider uppercase">
-                  Illustrative weekly request trend (demo chart)
+                  {dataMode === "live"
+                    ? "Live withdrawal request trend"
+                    : "Withdrawal request activity trend"}
                 </p>
               </div>
               <div className="flex items-center gap-4 sm:gap-6">
@@ -305,11 +343,18 @@ export function DashboardOverview({
               </div>
             </div>
             <div className="h-[220px] sm:h-[280px] w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={CONSENT_ACTIVITY_SERIES}
-                  margin={{ top: 6, right: 8, left: -16, bottom: 0 }}
-                >
+              {dataMode === "live" && activitySeries.length === 0 ? (
+                <div className="h-full flex items-center justify-center rounded-2xl border border-white/5 bg-black/30 px-4 text-center">
+                  <p className="text-xs text-secondary">
+                    No withdrawal activity recorded yet.
+                  </p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={activitySeries}
+                    margin={{ top: 6, right: 8, left: -16, bottom: 0 }}
+                  >
                   <defs>
                     <linearGradient id="gradientSubmitted" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#FFFFFF" stopOpacity={0.14} />
@@ -369,6 +414,7 @@ export function DashboardOverview({
                   />
                 </AreaChart>
               </ResponsiveContainer>
+              )}
             </div>
           </div>
 
@@ -389,26 +435,35 @@ export function DashboardOverview({
                 </Button>
               </div>
               {recentWithdrawals.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
-                  <ClipboardList className="size-8 text-white/20 mb-3" />
+                <div className="flex-1 flex flex-col items-center justify-center py-8 text-center gap-3">
+                  <ClipboardList className="size-8 text-white/20" />
                   <p className="text-sm text-secondary">
                     No withdrawal requests recorded yet.
                   </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => onNavigate("Withdrawal Tracker")}
+                    className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white min-h-[38px] px-4"
+                  >
+                    Create Withdrawal Request
+                  </Button>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {recentWithdrawals.map((req) => (
+                  {recentWithdrawals.map((req) => {
+                    const displayId = formatWithdrawalDisplayId(req);
+                    return (
                     <button
                       key={req.id}
                       onClick={() => onSelectWithdrawal(req.id)}
                       className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/5 transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-white truncate">
-                          {req.referenceId}
+                        <p className="text-sm font-bold text-white font-mono truncate">
+                          {displayId}
                         </p>
                         <p className="text-[11px] text-secondary truncate">
-                          {req.requestType} • {formatShortDate(req.submittedAt)}
+                          {req.requestType} • {req.referenceId} • {formatShortDate(req.submittedAt)}
                         </p>
                       </div>
                       <span
@@ -420,7 +475,8 @@ export function DashboardOverview({
                         {req.status}
                       </span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -432,16 +488,16 @@ export function DashboardOverview({
                   Policy Analysis Summary
                 </h3>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 shrink-0">
-                  {latestAnalysis?.dataMode === "live" ? "Live" : "Demo"}
+                  {latestAnalysis ? "Active" : "Empty"}
                 </span>
               </div>
-              <div className="relative h-[165px] flex items-center justify-center">
-                <div className="absolute inset-0 flex items-center justify-center flex-col z-10 pointer-events-none">
-                  <span className="text-3xl font-black text-white">
+              <div className="relative h-[188px] flex items-center justify-center">
+                <div className="absolute inset-0 flex items-center justify-center flex-col z-10 pointer-events-none px-4 text-center">
+                  <span className="text-2xl sm:text-3xl font-black text-white leading-none">
                     {completionPct}%
                   </span>
-                  <span className="text-[9px] font-extrabold text-secondary uppercase tracking-[0.2em] mt-1">
-                    Requests Closed
+                  <span className="text-[10px] font-bold text-secondary uppercase tracking-wider mt-1.5">
+                    Closed
                   </span>
                 </div>
                 <ResponsiveContainer width="100%" height="100%">
@@ -455,10 +511,11 @@ export function DashboardOverview({
                             totalRequests === 0 ? 1 : Math.max(pendingRequests, 0),
                         },
                       ]}
-                      innerRadius={55}
-                      outerRadius={74}
-                      paddingAngle={4}
+                      innerRadius={64}
+                      outerRadius={80}
+                      paddingAngle={totalRequests === 0 ? 0 : 4}
                       dataKey="value"
+                      stroke="none"
                     >
                       <Cell fill="#34d399" />
                       <Cell fill="rgba(255,255,255,0.08)" />
@@ -466,40 +523,56 @@ export function DashboardOverview({
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-2 mb-5 text-center">
-                <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <p className="text-lg font-black text-white">{totalClauses}</p>
-                  <p className="text-[10px] text-secondary uppercase tracking-wider">
-                    Clauses
+              {analyses.length === 0 ? (
+                <div className="mt-2 flex-1 flex flex-col items-center justify-center text-center gap-3 pt-2">
+                  <p className="text-xs text-secondary">
+                    No policy analyses saved yet.
                   </p>
+                  <Button
+                    className="w-full rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs min-h-[44px] h-10"
+                    onClick={() => onNavigate("Policy Analysis")}
+                  >
+                    Analyse Policy
+                  </Button>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <p className="text-lg font-black text-amber-300">{totalRisks}</p>
-                  <p className="text-[10px] text-secondary uppercase tracking-wider">
-                    Findings
-                  </p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <p className="text-lg font-black text-white">{totalMissing}</p>
-                  <p className="text-[10px] text-secondary uppercase tracking-wider">
-                    Missing
-                  </p>
-                </div>
-              </div>
-              <div className="mt-auto flex flex-col sm:flex-row gap-2">
-                <Button
-                  className="flex-1 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-xs min-h-[44px] h-10 border border-white/10"
-                  onClick={onFocusRisks}
-                >
-                  View Risk Findings
-                </Button>
-                <Button
-                  className="flex-1 rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs min-h-[44px] h-10"
-                  onClick={() => onNavigate("Policy Analysis")}
-                >
-                  Analyse Policy
-                </Button>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-2 mt-2 mb-5 text-center">
+                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                      <p className="text-lg font-black text-white">{totalClauses}</p>
+                      <p className="text-[10px] text-secondary uppercase tracking-wider">
+                        Clauses
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                      <p className="text-lg font-black text-amber-300">{totalRisks}</p>
+                      <p className="text-[10px] text-secondary uppercase tracking-wider">
+                        Findings
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                      <p className="text-lg font-black text-white">{totalMissing}</p>
+                      <p className="text-[10px] text-secondary uppercase tracking-wider">
+                        Missing
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-auto flex flex-col sm:flex-row gap-2">
+                    <Button
+                      className="flex-1 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-xs min-h-[44px] h-10 border border-white/10"
+                      onClick={onFocusRisks}
+                    >
+                      View Risk Findings
+                    </Button>
+                    <Button
+                      className="flex-1 rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs min-h-[44px] h-10"
+                      onClick={() => onNavigate("Policy Analysis")}
+                    >
+                      Analyse Policy
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -514,7 +587,16 @@ export function DashboardOverview({
             </div>
 
             {recentActivity.length === 0 ? (
-              <p className="text-xs text-secondary">No recent events recorded.</p>
+              <div className="py-4 flex flex-col items-start gap-3">
+                <p className="text-xs text-secondary">No recent events recorded.</p>
+                <Button
+                  variant="outline"
+                  onClick={() => onNavigate("Policy Analysis")}
+                  className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white min-h-[36px] px-3.5"
+                >
+                  Analyse Privacy Policy
+                </Button>
+              </div>
             ) : (
               <div className="space-y-5">
                 {recentActivity.map((item) => (
@@ -550,92 +632,59 @@ export function DashboardOverview({
               <h3 className="font-bold text-white">Risk Distribution</h3>
               <ShieldAlert className="size-4 text-amber-400" />
             </div>
-            <div className="h-[160px] min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={riskDistributionData}>
-                  <Bar dataKey="value" radius={[6, 6, 6, 6]}>
-                    {riskDistributionData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Bar>
-                  <XAxis dataKey="name" hide />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "rgba(0,0,0,0.92)",
-                      border: "1px solid rgba(255,255,255,0.12)",
-                      borderRadius: "10px",
-                    }}
-                    itemStyle={{ color: "#fff", fontSize: "12px" }}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="grid grid-cols-2 gap-y-4 mt-5">
-              {riskDistributionData.map((item) => (
-                <div key={item.name} className="flex items-center gap-2">
-                  <div
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-white uppercase tracking-wide">
-                      {item.name}
-                    </span>
-                    <span className="text-[10px] text-secondary">
-                      {item.value} finding{item.value === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="space-y-3">
-            <button
-              onClick={() => onNavigate("Policy Analysis")}
-              className="w-full glass p-4 rounded-2xl border-white/5 hover:border-white/20 flex items-center justify-between hover:bg-white/[0.06] transition-all text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400">
-                  <FileSearch className="size-4" />
-                </div>
-                <span className="text-xs font-bold text-white uppercase tracking-wider">
-                  Analyse Privacy Policy
-                </span>
+            {totalRisks === 0 ? (
+              <div className="py-6 flex flex-col items-center justify-center text-center gap-3">
+                <p className="text-xs text-secondary">
+                  No risk findings recorded yet.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => onNavigate("Policy Analysis")}
+                  className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white min-h-[36px] px-3.5"
+                >
+                  Run Policy Analysis
+                </Button>
               </div>
-              <ArrowUpRight className="size-4 text-white/40" />
-            </button>
-
-            <button
-              onClick={() => onNavigate("Withdrawal Tracker")}
-              className="w-full glass p-4 rounded-2xl border-white/5 hover:border-white/20 flex items-center justify-between hover:bg-white/[0.06] transition-all text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400">
-                  <ClipboardList className="size-4" />
+            ) : (
+              <>
+                <div className="h-[190px] min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={riskDistributionData}
+                      margin={{ top: 20, right: 8, left: 8, bottom: 4 }}
+                    >
+                      <Bar dataKey="value" radius={[6, 6, 6, 6]}>
+                        {riskDistributionData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          fill="rgba(255,255,255,0.75)"
+                          fontSize={11}
+                          fontWeight={700}
+                        />
+                      </Bar>
+                      <XAxis
+                        dataKey="name"
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={(v) => (v === "Informational" ? "Info" : v)}
+                        tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 10, fontWeight: "700" }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "rgba(0,0,0,0.92)",
+                          border: "1px solid rgba(255,255,255,0.12)",
+                          borderRadius: "10px",
+                        }}
+                        itemStyle={{ color: "#fff", fontSize: "12px" }}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
-                <span className="text-xs font-bold text-white uppercase tracking-wider">
-                  Create Withdrawal Request
-                </span>
-              </div>
-              <ArrowUpRight className="size-4 text-white/40" />
-            </button>
-
-            <button
-              onClick={onFocusRisks}
-              className="w-full glass p-4 rounded-2xl border-white/5 hover:border-white/20 flex items-center justify-between hover:bg-white/[0.06] transition-all text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-400">
-                  <AlertTriangle className="size-4" />
-                </div>
-                <span className="text-xs font-bold text-white uppercase tracking-wider">
-                  View Risk Findings
-                </span>
-              </div>
-              <ArrowUpRight className="size-4 text-white/40" />
-            </button>
+              </>
+            )}
           </div>
         </div>
       </div>

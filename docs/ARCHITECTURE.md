@@ -25,6 +25,8 @@ ConsentIQ/
 │   │   ├── Login.tsx           # Wrapper for modern-stunning-sign-in
 │   │   ├── SignUp.tsx          # Wrapper for animated-characters-signup-page
 │   │   ├── ForgotPassword.tsx  # Password reset request form
+│   │   ├── ResetPassword.tsx   # Password recovery update form (/reset-password)
+│   │   ├── Dashboard.tsx       # Authenticated shell (sidebar, mobile bottom nav, header, view switcher)
 │   │   ├── Navbar.tsx, Hero.tsx, About.tsx, Stats.tsx, Features.tsx,
 │   │   │   Product.tsx, Testimonials.tsx, Blog.tsx, FAQ.tsx, Footer.tsx
 │   │   │   └── ...             # Public landing page sections
@@ -35,8 +37,9 @@ ConsentIQ/
 │   │   │   └── SettingsAboutView.tsx      # API contract list, health check, preferences, sign out
 │   │   └── ui/                 # Reusable primitives (Button, Input, Badge, Card, Orb, etc.)
 │   └── lib/
-│       ├── api.ts              # Fetch client + demo fallback store for health, analyze, withdrawals
-│       ├── auth-context.tsx    # AuthProvider, useAuth, session refresh, temporary bypassLogin
+│       ├── api.ts              # Supabase data/RPC/Edge Function client + demo fallback store
+│       ├── auth-context.tsx    # AuthProvider (Supabase Auth + preview bypass fallback)
+│       ├── supabase.ts         # Browser Supabase client & isSupabaseConfigured flag
 │       ├── consent-types.ts    # Domain TypeScript interfaces & status constants
 │       ├── mock-data.ts        # SAMPLE_PRIVACY_POLICY, DEMO_ANALYSIS_RESULT, INITIAL_DEMO_WITHDRAWALS
 │       ├── toast-context.tsx   # Toast notification provider
@@ -60,6 +63,7 @@ ConsentIQ/
 | `/register` | Public | `SignUp` (`SignUpPage`) |
 | `/signup` | Public | Redirects to `/register` |
 | `/forgot-password` | Public | `ForgotPassword` |
+| `/reset-password` | Public | `ResetPassword` (Supabase recovery callback) |
 | `/dashboard` | Protected | `Dashboard` (`initialSection="Dashboard"`) |
 | `/policy-analysis` | Protected | `Dashboard` (`initialSection="Policy Analysis"`) |
 | `/withdrawal-tracker` | Protected | `Dashboard` (`initialSection="Withdrawal Tracker"`) |

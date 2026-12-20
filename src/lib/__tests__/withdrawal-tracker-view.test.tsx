@@ -1,0 +1,126 @@
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "u-1", email: "alex@example.com", name: "Alex Rivera" },
+    isAuthenticated: true,
+    isInitializing: false,
+  }),
+}));
+
+vi.mock("@/lib/toast-context", () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock("@/lib/api", () => ({
+  createWithdrawal: vi.fn(),
+  getWithdrawalById: vi.fn(),
+  updateWithdrawalStatus: vi.fn(),
+}));
+
+import { WithdrawalTrackerView } from "@/components/dashboard/WithdrawalTrackerView";
+import { formatWithdrawalDisplayId, type WithdrawalRequest } from "@/lib/consent-types";
+
+describe("WithdrawalTrackerView — UI Polish & Empty State", () => {
+  it("renders synthetic label, CW-2026-5201 placeholder, Fill Demo Request, and empty state", () => {
+    const html = renderToStaticMarkup(
+      <WithdrawalTrackerView
+        withdrawals={[]}
+        dataMode="live"
+        onWithdrawalsChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Reference ID (Synthetic) *");
+    expect(html).toContain("e.g., CW-2026-5201");
+    expect(html).toContain("Fill Sample Request");
+    expect(html).toContain("No withdrawal requests logged yet.");
+    expect(html).toContain("Pending");
+    expect(html).toContain("Completed");
+    expect(html).not.toContain("Reference ID (Synthetic / Demo) *");
+  });
+
+  it("preserves canonical Request ID and Reference ID identically", () => {
+    const record: WithdrawalRequest = {
+      id: "WD-2026-0061ROXO",
+      referenceId: "C97868",
+      requestType: "Data Deletion",
+      status: "Submitted",
+      submittedAt: "2026-12-20T05:00:00.000Z",
+      updatedAt: "2026-12-20T05:00:00.000Z",
+      auditHistory: [],
+    };
+
+    expect(formatWithdrawalDisplayId(record)).toBe("WD-2026-0061ROXO");
+
+    const html = renderToStaticMarkup(
+      <WithdrawalTrackerView
+        withdrawals={[record]}
+        dataMode="live"
+        onWithdrawalsChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("WD-2026-0061ROXO");
+    expect(html).toContain("C97868");
+  });
+
+  it("renders formal letter preview, email handoff controls, and expected response deadline for a selected request", () => {
+    const record: WithdrawalRequest = {
+      id: "WD-2026-0061ROXO",
+      referenceId: "C97868",
+      requestType: "Data Deletion",
+      description: "Delete all account analytics and marketing profile data.",
+      status: "Submitted",
+      submittedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      auditHistory: [],
+    };
+
+    const html = renderToStaticMarkup(
+      <WithdrawalTrackerView
+        withdrawals={[record]}
+        dataMode="live"
+        initialSelectedId={record.id}
+        onWithdrawalsChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Expected Response Deadline");
+    expect(html).toContain("Due in 30 days");
+    expect(html).toContain("Formal Request Letter &amp; Email Handoff");
+    expect(html).toContain("Alex Rivera");
+    expect(html).toContain("C97868");
+    expect(html).toContain("Delete all account analytics and marketing profile data.");
+    expect(html).toContain("Copy Letter");
+    expect(html).toContain("Send via Email");
+  });
+
+  it("never marks Completed requests as overdue", () => {
+    const oldDate = new Date();
+    oldDate.setDate(oldDate.getDate() - 120);
+
+    const completedRecord: WithdrawalRequest = {
+      id: "WD-2026-DONE01",
+      referenceId: "CW-9999",
+      requestType: "Consent Withdrawal",
+      status: "Completed",
+      submittedAt: oldDate.toISOString(),
+      updatedAt: oldDate.toISOString(),
+      auditHistory: [],
+    };
+
+    const html = renderToStaticMarkup(
+      <WithdrawalTrackerView
+        withdrawals={[completedRecord]}
+        dataMode="live"
+        onWithdrawalsChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Completed");
+    expect(html).not.toContain("Overdue by");
+  });
+});

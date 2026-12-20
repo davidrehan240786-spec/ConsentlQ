@@ -1,12 +1,13 @@
 import * as React from "react";
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+import type { User } from "@supabase/supabase-js";
+import { isSupabaseConfigured, supabase } from "./supabase";
 
 export interface AuthUser {
   id: string;
   email: string;
   name?: string;
+  authenticated?: boolean;
 }
 
 interface AuthResult {
@@ -22,69 +23,68 @@ interface AuthContextValue {
   bypassLogin: (email?: string) => void;
   register: (name: string, email: string, password: string) => Promise<AuthResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
+  updatePassword: (newPassword: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
 
+const DEMO_SESSION_KEY = "consentiq_demo_user";
 const BYPASS_SESSION_KEY = "consentiq_bypass_user";
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-async function authRequest<T>(
-  path: string,
-  init?: RequestInit
-): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
+function mapSupabaseUser(sbUser: User | null | undefined): AuthUser | null {
+  if (!sbUser?.id || !sbUser?.email) return null;
+  const metaName =
+    typeof sbUser.user_metadata?.name === "string"
+      ? sbUser.user_metadata.name.trim()
+      : undefined;
+  return {
+    id: sbUser.id,
+    email: sbUser.email,
+    name: metaName || undefined,
+    authenticated: true,
+  };
+}
+
+function saveDemoSession(user: AuthUser): void {
   try {
-    const response = await fetch(`${API_BASE}${path}`, {
-      credentials: "include",
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers || {}),
-      },
-    });
+    localStorage.setItem(
+      DEMO_SESSION_KEY,
+      JSON.stringify({ ...user, authenticated: true })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
 
-    const contentType = response.headers.get("content-type") || "";
-    const isJson = contentType.includes("application/json");
-
-    if (!response.ok) {
-      let message =
-        response.status === 404
-          ? "Authentication service endpoint is not configured on the backend."
-          : response.status === 401
-          ? "Invalid email or password."
-          : `Authentication request failed (${response.status}).`;
-
-      if (isJson) {
-        try {
-          const payload = await response.json();
-          if (payload?.error || payload?.message) {
-            message = String(payload.error || payload.message);
-          }
-        } catch {
-          // ignore parse errors
-        }
-      }
-
-      return { ok: false, status: response.status, error: message };
-    }
-
-    if (!isJson) {
+function loadDemoSession(): AuthUser | null {
+  try {
+    const raw =
+      localStorage.getItem(DEMO_SESSION_KEY) ??
+      sessionStorage.getItem(BYPASS_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (parsed?.email && parsed?.authenticated !== false) {
       return {
-        ok: false,
-        status: response.status,
-        error: "Authentication service is not connected (expected JSON response).",
+        id: parsed.id || "demo-user",
+        email: parsed.email,
+        name: parsed.name,
+        authenticated: true,
       };
     }
-
-    const data = (await response.json()) as T;
-    return { ok: true, data };
   } catch {
-    return {
-      ok: false,
-      status: 0,
-      error: "Unable to reach the authentication server. Please verify the backend API is running.",
-    };
+    // ignore storage errors
+  }
+  return null;
+}
+
+function clearDemoSession(): void {
+  try {
+    localStorage.removeItem(DEMO_SESSION_KEY);
+    sessionStorage.removeItem(BYPASS_SESSION_KEY);
+  } catch {
+    // ignore storage errors
   }
 }
 
@@ -93,98 +93,127 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isInitializing, setIsInitializing] = useState(true);
 
   const refreshSession = useCallback(async () => {
-    const res = await authRequest<{ user?: AuthUser | null }>("/api/auth/me", {
-      method: "GET",
-    });
-
-    if (res.ok && res.data?.user?.id && res.data?.user?.email) {
-      sessionStorage.removeItem(BYPASS_SESSION_KEY);
-      setUser(res.data.user);
-    } else {
-      try {
-        const stored = sessionStorage.getItem(BYPASS_SESSION_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored) as AuthUser;
-          if (parsed?.id && parsed?.email) {
-            setUser(parsed);
-            setIsInitializing(false);
-            return;
-          }
-        }
-      } catch {
-        // ignore storage errors
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.getSession();
+      if (!error && data.session?.user) {
+        clearDemoSession();
+        setUser(mapSupabaseUser(data.session.user));
+      } else {
+        setUser(null);
       }
-      setUser(null);
+      setIsInitializing(false);
+      return;
     }
+
+    setUser(loadDemoSession());
     setIsInitializing(false);
   }, []);
 
   useEffect(() => {
     void refreshSession();
-  }, [refreshSession]);
 
-  const login = useCallback(async (email: string, password: string): Promise<AuthResult> => {
-    const res = await authRequest<{ user?: AuthUser }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email: email.trim(), password }),
-    });
-
-    if (res.ok === false) {
-      return { ok: false, error: res.error };
-    }
-
-    if (!res.data?.user?.id || !res.data?.user?.email) {
-      return {
-        ok: false,
-        error: "Authentication server did not return a valid user session.",
+    if (isSupabaseConfigured && supabase) {
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(mapSupabaseUser(session?.user));
+        setIsInitializing(false);
+      });
+      return () => {
+        subscription.unsubscribe();
       };
     }
+  }, [refreshSession]);
 
-    sessionStorage.removeItem(BYPASS_SESSION_KEY);
-    setUser(res.data.user);
-    return { ok: true };
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthResult> => {
+      if (isSupabaseConfigured && supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+        const mapped = mapSupabaseUser(data.user);
+        if (!mapped) {
+          return {
+            ok: false,
+            error: "Authentication succeeded without a valid user profile.",
+          };
+        }
+        clearDemoSession();
+        setUser(mapped);
+        return { ok: true };
+      }
 
-  // Temporary login bypass so users can enter without filling in credentials.
+      const trimmedEmail = email.trim() || "demo@consentiq.local";
+      const demoUser: AuthUser = {
+        id: "demo-user",
+        email: trimmedEmail,
+        name: trimmedEmail.split("@")[0] || "Demo User",
+        authenticated: true,
+      };
+      saveDemoSession(demoUser);
+      setUser(demoUser);
+      setIsInitializing(false);
+      return { ok: true };
+    },
+    []
+  );
+
   const bypassLogin = useCallback((email?: string) => {
+    if (isSupabaseConfigured) {
+      return;
+    }
     const trimmedEmail = email?.trim() || "preview@consentiq.local";
     const previewUser: AuthUser = {
-      id: "preview-user",
+      id: "demo-user",
       email: trimmedEmail,
       name: trimmedEmail.split("@")[0] || "Preview User",
+      authenticated: true,
     };
-    try {
-      sessionStorage.setItem(BYPASS_SESSION_KEY, JSON.stringify(previewUser));
-    } catch {
-      // ignore storage errors
-    }
+    saveDemoSession(previewUser);
     setUser(previewUser);
     setIsInitializing(false);
   }, []);
 
   const register = useCallback(
     async (name: string, email: string, password: string): Promise<AuthResult> => {
-      const res = await authRequest<{ user?: AuthUser }>("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify({
-          name: name.trim(),
+      if (isSupabaseConfigured && supabase) {
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-        }),
-      });
-
-      if (res.ok === false) {
-        return { ok: false, error: res.error };
+          options: {
+            data: { name: name.trim() },
+          },
+        });
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+        if (!data.session) {
+          return {
+            ok: false,
+            error:
+              "Account created. Please check your email to confirm your address before signing in.",
+          };
+        }
+        clearDemoSession();
+        setUser(mapSupabaseUser(data.user));
+        return { ok: true };
       }
 
-      if (!res.data?.user?.id || !res.data?.user?.email) {
-        return {
-          ok: false,
-          error: "Registration completed without an active session response.",
-        };
-      }
-
-      setUser(res.data.user);
+      const trimmedEmail = email.trim();
+      const trimmedName = name.trim() || trimmedEmail.split("@")[0] || "Demo User";
+      const demoUser: AuthUser = {
+        id: "demo-user",
+        email: trimmedEmail,
+        name: trimmedName,
+        authenticated: true,
+      };
+      saveDemoSession(demoUser);
+      setUser(demoUser);
+      setIsInitializing(false);
       return { ok: true };
     },
     []
@@ -192,16 +221,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const requestPasswordReset = useCallback(
     async (email: string): Promise<AuthResult> => {
-      const res = await authRequest<{ ok?: boolean; message?: string }>(
-        "/api/auth/forgot-password",
-        {
-          method: "POST",
-          body: JSON.stringify({ email: email.trim() }),
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: `${window.location.origin}/reset-password`,
+          }
+        );
+        if (error) {
+          return { ok: false, error: error.message };
         }
-      );
-
-      if (res.ok === false) {
-        return { ok: false, error: res.error };
+        return { ok: true };
       }
 
       return { ok: true };
@@ -209,15 +239,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<AuthResult> => {
+      if (!isSupabaseConfigured || !supabase) {
+        return {
+          ok: false,
+          error: "Password update requires Supabase authentication to be configured.",
+        };
+      }
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (error) {
+        return { ok: false, error: error.message };
+      }
+      return { ok: true };
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
-    try {
-      sessionStorage.removeItem(BYPASS_SESSION_KEY);
-    } catch {
-      // ignore storage errors
+    clearDemoSession();
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
     }
-    await authRequest<{ ok?: boolean }>("/api/auth/logout", {
-      method: "POST",
-    });
     setUser(null);
   }, []);
 
@@ -231,6 +276,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         bypassLogin,
         register,
         requestPasswordReset,
+        updatePassword,
         logout,
         refreshSession,
       }}

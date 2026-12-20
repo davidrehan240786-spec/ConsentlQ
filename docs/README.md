@@ -74,4 +74,4 @@ See [SETUP.md](./SETUP.md) for environment variables, prerequisites, and Windows
 | [DEBUGGING.md](./DEBUGGING.md) | Known issues, repository discrepancies, and troubleshooting |
 | [INTEGRATIONS.md](./INTEGRATIONS.md) | External libraries, SDKs, and planned service integrations |
 | [MCP.md](./MCP.md) | MCP server configuration and status |
-| [AGENTS.md](./AGENTS.md) | Rules, conventions, installed skills, and verification requirements |
+| [AGENTS.md](../AGENTS.md) | Rules, conventions, installed skills, and verification requirements |

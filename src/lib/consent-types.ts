@@ -103,3 +103,13 @@ export interface DashboardActivityItem {
   category: "analysis" | "withdrawal" | "audit";
   isDemo?: boolean;
 }
+
+/**
+ * Returns the canonical persisted Withdrawal Request ID (e.g., `WD-2026-0061ROXO`)
+ * so Dashboard and Withdrawal Tracker display identical identifiers.
+ */
+export function formatWithdrawalDisplayId(
+  record: Pick<WithdrawalRequest, "id">
+): string {
+  return record.id.trim();
+}

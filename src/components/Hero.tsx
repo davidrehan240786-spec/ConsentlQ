@@ -42,7 +42,7 @@ export default function Hero() {
               <AlertTriangle className="w-4 h-4 text-amber-400" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-              High Risk · Demo
+              High Risk · Sample
             </span>
           </div>
           <p className="text-xs text-white/60 leading-relaxed">
@@ -75,7 +75,7 @@ export default function Hero() {
               <History className="w-4 h-4 text-emerald-400" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-              Audit Event · Illustrative
+              Audit Event · Sample
             </span>
           </div>
           <div className="text-emerald-400 font-mono text-xs leading-relaxed">

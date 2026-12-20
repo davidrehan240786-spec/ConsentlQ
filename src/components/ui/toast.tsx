@@ -49,10 +49,10 @@ export interface ToasterRef {
 }
 
 const variantStyles: Record<Variant, string> = {
-  default: 'bg-card border-border text-foreground',
-  success: 'bg-card border-green-600/50',
-  error: 'bg-card border-destructive/50',
-  warning: 'bg-card border-amber-600/50',
+  default: 'bg-zinc-950/95 backdrop-blur-xl border-white/15 text-white',
+  success: 'bg-zinc-950/95 backdrop-blur-xl border-emerald-500/40 text-white',
+  error: 'bg-zinc-950/95 backdrop-blur-xl border-red-500/40 text-white',
+  warning: 'bg-zinc-950/95 backdrop-blur-xl border-amber-500/40 text-white',
 };
 
 const titleColor: Record<Variant, string> = {
@@ -83,7 +83,7 @@ const toastAnimation = {
 };
 
 const Toaster = forwardRef<ToasterRef, { defaultPosition?: Position }>(
-  ({ defaultPosition = 'bottom-right' }, ref) => {
+  ({ defaultPosition = 'bottom-center' }, ref) => {
     const toastReference = useRef<ReturnType<typeof sonnerToast.custom> | null>(null);
 
     useImperativeHandle(ref, () => ({
@@ -108,7 +108,7 @@ const Toaster = forwardRef<ToasterRef, { defaultPosition?: Position }>(
               exit="exit"
               transition={{ duration: 0.3, ease: 'easeOut' }}
               className={cn(
-                'flex items-center justify-between gap-2 w-full max-w-[calc(100vw-2rem)] sm:max-w-xs p-3 rounded-xl border shadow-md',
+                'flex items-center justify-between gap-2 w-full max-w-[calc(100vw-2rem)] sm:max-w-sm p-3 rounded-xl border shadow-2xl mb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:mb-2',
                 variantStyles[variant]
               )}
             >
@@ -175,7 +175,7 @@ const Toaster = forwardRef<ToasterRef, { defaultPosition?: Position }>(
     return (
       <SonnerToaster
         position={defaultPosition}
-        toastOptions={{ unstyled: true, className: 'flex justify-end' }}
+        toastOptions={{ unstyled: true, className: 'flex justify-center' }}
       />
     );
   }

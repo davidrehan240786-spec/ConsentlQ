@@ -3,10 +3,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
-  Server,
   Info,
   FileSearch,
-  RefreshCcw,
   CheckCircle2,
   AlertTriangle,
   LogOut,
@@ -17,43 +15,35 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
+import {
+  getStoredResponsePeriodDays,
+  setStoredResponsePeriodDays,
+  RESPONSE_PERIOD_PRESETS,
+  RESPONSE_PERIOD_LIMITATION_NOTE,
+  MIN_RESPONSE_PERIOD_DAYS,
+  MAX_RESPONSE_PERIOD_DAYS,
+} from "@/lib/withdrawal-utils";
 import type { HealthResponse } from "@/lib/consent-types";
-import { checkApiHealth } from "@/lib/api";
 
 interface SettingsAboutViewProps {
   health: HealthResponse | null;
-  onHealthUpdate: (next: HealthResponse) => void;
+  onHealthUpdate?: (next: HealthResponse) => void;
 }
 
-const API_CONTRACTS = [
-  { method: "GET", path: "/api/health", desc: "Service health and backend readiness check" },
-  { method: "POST", path: "/api/analyze", desc: "Unified policy summary, clause translation, risks & missing info" },
-  { method: "POST", path: "/api/withdrawals", desc: "Create a Consent Withdrawal or Data Deletion request" },
-  { method: "GET", path: "/api/withdrawals", desc: "List stored withdrawal and deletion records" },
-  { method: "GET", path: "/api/withdrawals/:id", desc: "Fetch request details and immutable audit history" },
-  { method: "PATCH", path: "/api/withdrawals/:id", desc: "Update status and append a new audit event" },
-];
-
-export function SettingsAboutView({
-  health,
-  onHealthUpdate,
-}: SettingsAboutViewProps) {
+export function SettingsAboutView({ health }: SettingsAboutViewProps) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { toast } = useToast();
   const [showDemoBadges, setShowDemoBadges] = useState(true);
   const [includeSourceClauses, setIncludeSourceClauses] = useState(true);
-  const [isChecking, setIsChecking] = useState(false);
+  const [responsePeriodDays, setResponsePeriodDays] = useState<number>(() =>
+    getStoredResponsePeriodDays()
+  );
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const handleRecheckHealth = async () => {
-    setIsChecking(true);
-    try {
-      const next = await checkApiHealth();
-      onHealthUpdate(next);
-    } finally {
-      setIsChecking(false);
-    }
+  const handleResponsePeriodChange = (nextDays: number) => {
+    const saved = setStoredResponsePeriodDays(nextDays);
+    setResponsePeriodDays(saved);
   };
 
   const handleSignOut = async () => {
@@ -72,16 +62,13 @@ export function SettingsAboutView({
     }
   };
 
-  const isLive = health?.mode === "live";
+  const isLive = health?.mode === "live" && health?.status === "ok";
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div>
-        <h2 className="hidden lg:block text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Settings / About
-        </h2>
-        <p className="text-secondary text-sm sm:text-base lg:mt-1">
-          ConsentIQ platform overview, basic workspace preferences, and backend API contract details.
+        <p className="text-secondary text-sm sm:text-base">
+          ConsentIQ platform overview, workspace preferences, and account session.
         </p>
       </div>
 
@@ -115,58 +102,101 @@ export function SettingsAboutView({
             </div>
           </div>
 
-          {/* Prepared Backend API Contracts */}
+          {/* Basic Workspace Preferences */}
           <div className="glass p-5 sm:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-              <div className="flex items-center gap-3">
-                <Server className="size-5 text-white/70 shrink-0" />
-                <h3 className="text-lg font-bold text-white">
-                  Backend API Contracts
-                </h3>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleRecheckHealth}
-                disabled={isChecking}
-                className="w-full sm:w-auto justify-center rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold min-h-[44px] sm:min-h-[38px] h-10 px-4 text-white gap-2"
-              >
-                <RefreshCcw
-                  className={cn("size-3.5 shrink-0", isChecking && "animate-spin")}
-                />
-                Check /api/health
-              </Button>
+            <div className="flex items-center gap-2.5">
+              <FileSearch className="size-4 text-white/60" />
+              <h3 className="text-lg font-bold text-white">
+                Basic Preferences
+              </h3>
             </div>
-
-            <div className="space-y-2.5">
-              {API_CONTRACTS.map((api) => (
-                <div
-                  key={`${api.method}-${api.path}`}
-                  className="p-3.5 rounded-xl bg-black/40 border border-white/5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0"
-                >
-                  <span
-                    className={cn(
-                      "w-fit shrink-0 px-2 py-0.5 rounded text-[10px] font-black font-mono uppercase tracking-wider border",
-                      api.method === "GET"
-                        ? "bg-blue-500/15 text-blue-300 border-blue-500/20"
-                        : api.method === "POST"
-                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/20"
-                        : "bg-amber-500/15 text-amber-300 border-amber-500/20"
-                    )}
-                  >
-                    {api.method}
-                  </span>
-                  <code className="text-xs text-white font-mono break-all sm:shrink-0">
-                    {api.path}
-                  </code>
-                  <span className="text-xs text-secondary sm:ml-auto sm:text-right break-words">
-                    {api.desc}
-                  </span>
+            <div className="space-y-3">
+              <label className="flex items-start justify-between gap-4 cursor-pointer min-h-[44px] py-1">
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Show Source Mode Badges
+                  </p>
+                  <p className="text-[11px] text-secondary mt-0.5">
+                    Display live database vs. offline storage indicators on workspace cards.
+                  </p>
                 </div>
-              ))}
+                <Checkbox
+                  checked={showDemoBadges}
+                  onCheckedChange={(v) => setShowDemoBadges(Boolean(v))}
+                  className="mt-1 size-5 shrink-0 rounded-md border-white/20 data-[state=checked]:bg-white data-[state=checked]:text-black"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer min-h-[44px] py-1">
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Display Source Clauses
+                  </p>
+                  <p className="text-[11px] text-secondary mt-0.5">
+                    Show original policy excerpts alongside screening observations.
+                  </p>
+                </div>
+                <Checkbox
+                  checked={includeSourceClauses}
+                  onCheckedChange={(v) => setIncludeSourceClauses(Boolean(v))}
+                  className="mt-1 size-5 shrink-0 rounded-md border-white/20 data-[state=checked]:bg-white data-[state=checked]:text-black"
+                />
+              </label>
+
+              <div className="pt-3 border-t border-white/5 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Withdrawal Response Deadline Period
+                    </p>
+                    <p className="text-[11px] text-secondary mt-0.5">
+                      Expected number of days from submission to track response countdowns.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      aria-label="Response deadline period in days"
+                      min={MIN_RESPONSE_PERIOD_DAYS}
+                      max={MAX_RESPONSE_PERIOD_DAYS}
+                      value={responsePeriodDays}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value);
+                        if (!Number.isNaN(parsed) && parsed > 0) {
+                          handleResponsePeriodChange(parsed);
+                        }
+                      }}
+                      className="w-20 h-10 px-3 bg-black/50 border border-white/15 rounded-xl text-sm font-bold text-white text-center focus:outline-none focus:border-white/35"
+                    />
+                    <span className="text-xs text-secondary font-medium">
+                      days
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {RESPONSE_PERIOD_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleResponsePeriodChange(preset)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors",
+                        responsePeriodDays === preset
+                          ? "bg-white text-black border-white"
+                          : "bg-white/5 text-white/60 border-white/10 hover:text-white"
+                      )}
+                    >
+                      {preset} days
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-white/45 leading-relaxed">
+                  {RESPONSE_PERIOD_LIMITATION_NOTE}
+                </p>
+              </div>
             </div>
-            <p className="text-[11px] text-white/40 leading-relaxed">
-              API secrets and AI provider integration belong exclusively in the backend service. Withdrawal records and audit events should persist in a backend database rather than browser storage.
+            <p className="text-[10px] text-white/35 pt-1">
+              Preferences apply to the current browser session.
             </p>
           </div>
         </div>
@@ -201,7 +231,7 @@ export function SettingsAboutView({
                     </>
                   ) : (
                     <>
-                      <AlertTriangle className="size-3.5" /> Demo Preview
+                      <AlertTriangle className="size-3.5" /> Offline
                     </>
                   )}
                 </span>
@@ -211,52 +241,6 @@ export function SettingsAboutView({
                 <span className="font-semibold text-white/80">3 Core Modules</span>
               </div>
             </div>
-          </div>
-
-          {/* Basic Workspace Preferences */}
-          <div className="glass p-5 sm:p-7 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <FileSearch className="size-4 text-white/60" />
-              <h3 className="text-base font-bold text-white">
-                Basic Preferences
-              </h3>
-            </div>
-            <div className="space-y-3">
-              <label className="flex items-start justify-between gap-4 cursor-pointer min-h-[44px] py-1">
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Show Demo Labels
-                  </p>
-                  <p className="text-[11px] text-secondary mt-0.5">
-                    Clearly distinguish illustrative preview data from live API results.
-                  </p>
-                </div>
-                <Checkbox
-                  checked={showDemoBadges}
-                  onCheckedChange={(v) => setShowDemoBadges(Boolean(v))}
-                  className="mt-1 size-5 shrink-0 rounded-md border-white/20 data-[state=checked]:bg-white data-[state=checked]:text-black"
-                />
-              </label>
-
-              <label className="flex items-start justify-between gap-4 cursor-pointer min-h-[44px] py-1">
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Display Source Clauses
-                  </p>
-                  <p className="text-[11px] text-secondary mt-0.5">
-                    Show original policy excerpts alongside screening observations.
-                  </p>
-                </div>
-                <Checkbox
-                  checked={includeSourceClauses}
-                  onCheckedChange={(v) => setIncludeSourceClauses(Boolean(v))}
-                  className="mt-1 size-5 shrink-0 rounded-md border-white/20 data-[state=checked]:bg-white data-[state=checked]:text-black"
-                />
-              </label>
-            </div>
-            <p className="text-[10px] text-white/35 pt-1">
-              Workspace preferences are session-only until backend persistence is connected.
-            </p>
           </div>
 
           {/* Account / Session */}

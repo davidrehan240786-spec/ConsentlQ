@@ -12,6 +12,11 @@ import {
   X,
   Info,
   ArrowRight,
+  Mail,
+  Copy,
+  Check,
+  CalendarClock,
+  Send,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -19,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
 import {
   createWithdrawal,
@@ -27,10 +33,24 @@ import {
 } from "@/lib/api";
 import {
   WITHDRAWAL_STATUSES,
+  formatWithdrawalDisplayId,
   type WithdrawalRequest,
   type WithdrawalRequestType,
   type WithdrawalStatus,
 } from "@/lib/consent-types";
+import {
+  RESPONSE_PERIOD_LIMITATION_NOTE,
+  RESPONSE_PERIOD_PRESETS,
+  MIN_RESPONSE_PERIOD_DAYS,
+  MAX_RESPONSE_PERIOD_DAYS,
+  gmailComposeLink,
+  generateWithdrawalLetter,
+  getDeadlineCountdown,
+  getStoredResponsePeriodDays,
+  isValidRecipientEmail,
+  setStoredResponsePeriodDays,
+  type DeadlineCountdownInfo,
+} from "@/lib/withdrawal-utils";
 
 interface WithdrawalTrackerViewProps {
   withdrawals: WithdrawalRequest[];
@@ -64,21 +84,73 @@ function formatDateTime(iso: string): string {
   });
 }
 
+function formatShortDate(date: Date | null): string {
+  if (!date || Number.isNaN(date.getTime())) return "N/A";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function getCountdownBadgeClass(state: DeadlineCountdownInfo["state"]): string {
+  switch (state) {
+    case "completed":
+      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+    case "overdue":
+      return "bg-red-500/15 text-red-300 border-red-500/30";
+    case "due_today":
+      return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+    default:
+      return "bg-white/[0.06] text-white/75 border-white/15";
+  }
+}
+
+interface EmailHandoffRecord {
+  status: "initiated" | "confirmed";
+  recipient: string;
+  recordedInAudit?: boolean;
+}
+
 export function WithdrawalTrackerView({
   withdrawals,
   dataMode,
   initialSelectedId,
   onWithdrawalsChange,
 }: WithdrawalTrackerViewProps) {
+  const { user } = useAuth();
   const { toast } = useToast();
 
+  // Deadline tracking state
+  const [responsePeriodDays, setResponsePeriodDays] = useState<number>(() =>
+    getStoredResponsePeriodDays()
+  );
+
+  // Letter & email handoff state
+  const [companyName, setCompanyName] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [copiedLetter, setCopiedLetter] = useState(false);
+  const [isConfirmingEmail, setIsConfirmingEmail] = useState(false);
+  const [emailHandoffById, setEmailHandoffById] = useState<
+    Record<string, EmailHandoffRecord>
+  >({});
+
   // Form state
+  const [isCreateOpen, setIsCreateOpen] = useState(true);
   const [referenceId, setReferenceId] = useState("");
   const [requestType, setRequestType] =
     useState<WithdrawalRequestType>("Consent Withdrawal");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleFillSampleRequest = () => {
+    setReferenceId("CW-2026-5201");
+    setRequestType("Consent Withdrawal");
+    setDescription("Request to withdraw marketing and promotional email consent.");
+    setFormError(null);
+  };
 
   // Filter & selection state
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,7 +164,12 @@ export function WithdrawalTrackerView({
     initialSelectedId || withdrawals[0]?.id || null
   );
   const [selectedDetail, setSelectedDetail] =
-    useState<WithdrawalRequest | null>(null);
+    useState<WithdrawalRequest | null>(() => {
+      const targetId = initialSelectedId || withdrawals[0]?.id || null;
+      return targetId
+        ? withdrawals.find((w) => w.id === targetId) || null
+        : null;
+    });
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   // Status update form state
@@ -133,11 +210,166 @@ export function WithdrawalTrackerView({
     };
   }, [selectedId, withdrawals]);
 
+  useEffect(() => {
+    setEmailError(null);
+    setCopiedLetter(false);
+  }, [selectedId]);
+
+  const handleResponsePeriodChange = (nextDays: number) => {
+    const saved = setStoredResponsePeriodDays(nextDays);
+    setResponsePeriodDays(saved);
+  };
+
+  const generatedLetter = selectedDetail
+    ? generateWithdrawalLetter({
+        request: selectedDetail,
+        companyName,
+        userName: user?.name,
+        userEmail: user?.email,
+      })
+    : null;
+
+  const selectedCountdown = selectedDetail
+    ? getDeadlineCountdown(selectedDetail, responsePeriodDays)
+    : null;
+
+  const activeHandoff = selectedDetail
+    ? emailHandoffById[selectedDetail.id]
+    : undefined;
+
+  const handleCopyLetter = async () => {
+    if (!generatedLetter) return;
+    try {
+      await navigator.clipboard.writeText(generatedLetter.body);
+      setCopiedLetter(true);
+      toast({
+        title: "Letter Copied",
+        message: "Formal request letter copied to your clipboard.",
+        variant: "success",
+      });
+      setTimeout(() => setCopiedLetter(false), 2000);
+    } catch {
+      toast({
+        title: "Copy Failed",
+        message: "Could not access clipboard. Select and copy the letter text manually.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSendViaEmail = () => {
+    if (!selectedDetail || !generatedLetter) return;
+    if (!isValidRecipientEmail(recipientEmail)) {
+      setEmailError(
+        "Enter a valid company privacy contact email address to open your email client."
+      );
+      return;
+    }
+
+    setEmailError(null);
+    const trimmedRecipient = recipientEmail.trim();
+    const url = gmailComposeLink(
+      trimmedRecipient,
+      generatedLetter.subject,
+      generatedLetter.body
+    );
+
+    window.open(url, "_blank", "noopener,noreferrer");
+
+    setEmailHandoffById((prev) => ({
+      ...prev,
+      [selectedDetail.id]: {
+        status: "initiated",
+        recipient: trimmedRecipient,
+      },
+    }));
+
+    toast({
+      title: "Email Handoff Initiated",
+      message: `Opened Gmail compose for ${trimmedRecipient}. Confirm after sending to record it in the audit trail.`,
+      variant: "default",
+    });
+  };
+
+  const handleConfirmEmailSent = async () => {
+    if (!selectedDetail) return;
+    const handoff = emailHandoffById[selectedDetail.id];
+    if (!handoff) return;
+
+    const note = `User-confirmed email sent to ${handoff.recipient} (Ref: ${selectedDetail.referenceId}).`;
+
+    if (selectedDetail.status === "Completed") {
+      setEmailHandoffById((prev) => ({
+        ...prev,
+        [selectedDetail.id]: {
+          ...handoff,
+          status: "confirmed",
+          recordedInAudit: false,
+        },
+      }));
+      toast({
+        title: "Email Marked Sent",
+        message:
+          "Confirmed locally. Completed requests have an immutable audit history and cannot accept new audit events.",
+        variant: "default",
+      });
+      return;
+    }
+
+    setIsConfirmingEmail(true);
+    try {
+      const res = await updateWithdrawalStatus(selectedDetail.id, {
+        status: selectedDetail.status,
+        note,
+      });
+
+      const nextList = withdrawals.map((w) =>
+        w.id === res.item.id ? res.item : w
+      );
+      onWithdrawalsChange(nextList);
+      setSelectedDetail(res.item);
+      setEmailHandoffById((prev) => ({
+        ...prev,
+        [selectedDetail.id]: {
+          ...handoff,
+          status: "confirmed",
+          recordedInAudit: true,
+        },
+      }));
+
+      toast({
+        title: "Email Confirmation Recorded",
+        message: `Confirmed email sent to ${handoff.recipient} in audit history.`,
+        variant: "success",
+      });
+    } catch (err) {
+      toast({
+        title: "Could Not Record Confirmation",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to record email confirmation in audit history.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsConfirmingEmail(false);
+    }
+  };
+
+  const handleDismissHandoff = () => {
+    if (!selectedDetail) return;
+    setEmailHandoffById((prev) => {
+      const next = { ...prev };
+      delete next[selectedDetail.id];
+      return next;
+    });
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!referenceId.trim()) {
       setFormError(
-        "Please enter a synthetic or demo Reference ID (e.g., DEMO-REF-5201)."
+        "Please enter a Reference ID (e.g., CW-2026-5201)."
       );
       return;
     }
@@ -157,13 +389,14 @@ export function WithdrawalTrackerView({
       setSelectedDetail(res.item);
       setReferenceId("");
       setDescription("");
+      setIsCreateOpen(false);
 
       toast({
         title: "Withdrawal Request Logged",
         message:
           res.mode === "live"
             ? `${res.item.id} saved via backend API.`
-            : `${res.item.id} added to demo preview session (backend DB pending).`,
+            : `${res.item.id} saved to browser storage.`,
         variant: "success",
       });
     } catch (err) {
@@ -235,6 +468,11 @@ export function WithdrawalTrackerView({
     return matchesStatus && matchesType && matchesQuery;
   });
 
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    statusFilter !== "All" ||
+    typeFilter !== "All";
+
   const pendingCount = withdrawals.filter(
     (w) => w.status !== "Completed"
   ).length;
@@ -259,7 +497,7 @@ export function WithdrawalTrackerView({
                   : "bg-amber-500/10 text-amber-300 border-amber-500/20"
               )}
             >
-              {dataMode === "live" ? "Database Connected" : "Demo Preview Store"}
+              {dataMode === "live" ? "Database Connected" : "Browser Storage"}
             </span>
           </div>
           <p className="text-secondary text-sm">
@@ -267,19 +505,20 @@ export function WithdrawalTrackerView({
           </p>
         </div>
 
-        <div className="flex items-center justify-around md:justify-start gap-5 glass border-white/10 px-5 py-3.5 rounded-2xl w-full md:w-auto shrink-0">
-          <div className="text-center md:text-right">
-            <p className="text-[10px] font-bold text-white/35 uppercase tracking-widest">
+        <div className="flex items-center justify-between md:justify-start gap-5 glass border-white/10 px-5 py-3.5 rounded-2xl w-full md:w-auto shrink-0">
+          <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <p className="text-[10px] font-bold text-amber-300/80 uppercase tracking-widest">
               Pending
             </p>
-            <p className="text-xl font-black text-amber-300">{pendingCount}</p>
+            <p className="text-xl font-black text-amber-300 tabular-nums">
+              {pendingCount}
+            </p>
           </div>
-          <div className="h-8 w-px bg-white/10" />
-          <div className="text-center md:text-right">
-            <p className="text-[10px] font-bold text-white/35 uppercase tracking-widest">
+          <div className="flex-1 md:flex-initial text-center md:text-right px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <p className="text-[10px] font-bold text-emerald-400/80 uppercase tracking-widest">
               Completed
             </p>
-            <p className="text-xl font-black text-emerald-400">
+            <p className="text-xl font-black text-emerald-400 tabular-nums">
               {completedCount}
             </p>
           </div>
@@ -297,14 +536,41 @@ export function WithdrawalTrackerView({
 
       {/* Create Request Form */}
       <div className="glass p-4 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 bg-white/[0.02]">
-        <h3 className="text-base sm:text-lg font-bold text-white mb-5 sm:mb-6 flex items-center gap-2">
-          <Plus className="size-5 text-emerald-400 shrink-0" /> Create Withdrawal / Deletion Request
-        </h3>
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3",
+            isCreateOpen && "mb-5 sm:mb-6"
+          )}
+        >
+          <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <Plus className="size-5 text-emerald-400 shrink-0" /> Create Withdrawal / Deletion Request
+          </h3>
+          {isCreateOpen ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFillSampleRequest}
+              disabled={isSubmitting}
+              className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold min-h-[36px] h-9 px-3.5 text-white/80"
+            >
+              Fill Sample Request
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-widest min-h-[38px] h-9 px-4 gap-1.5"
+            >
+              <Plus className="size-3.5" /> New Request
+            </Button>
+          )}
+        </div>
+        {isCreateOpen && (
         <form onSubmit={handleCreate} className="space-y-5 sm:space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">
-                Reference ID (Synthetic / Demo) *
+                Reference ID (Synthetic) *
               </Label>
               <Input
                 value={referenceId}
@@ -312,7 +578,7 @@ export function WithdrawalTrackerView({
                   setReferenceId(e.target.value);
                   if (formError) setFormError(null);
                 }}
-                placeholder="e.g., DEMO-REF-5201"
+                placeholder="e.g., CW-2026-5201"
                 className="h-12 text-base sm:text-sm bg-black/40 border-white/10 rounded-xl text-white placeholder:text-white/25"
               />
             </div>
@@ -365,6 +631,7 @@ export function WithdrawalTrackerView({
             </Button>
           </div>
         </form>
+        )}
       </div>
 
       {/* Filters + Table + Detail Drawer */}
@@ -402,23 +669,79 @@ export function WithdrawalTrackerView({
             </select>
           </div>
 
-          {/* Status Filter Tabs */}
-          <div className="flex flex-wrap gap-2">
-            {(["All", ...WITHDRAWAL_STATUSES] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={cn(
-                  "px-3.5 py-2 min-h-[36px] rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all",
-                  statusFilter === status
-                    ? "bg-white text-black border-white"
-                    : "bg-white/5 text-white/50 border-white/10 hover:text-white"
-                )}
+          {/* Status Filter Tabs + Response Period Setting */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {(["All", ...WITHDRAWAL_STATUSES] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={cn(
+                    "px-3.5 py-2 min-h-[36px] rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all",
+                    statusFilter === status
+                      ? "bg-white text-black border-white"
+                      : "bg-white/5 text-white/50 border-white/10 hover:text-white"
+                  )}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-1.5">
+              <CalendarClock className="size-3.5 text-white/45 shrink-0" />
+              <label
+                htmlFor="tracker-response-period"
+                className="text-[10px] font-bold uppercase tracking-wider text-white/50 whitespace-nowrap"
               >
-                {status}
-              </button>
-            ))}
+                Response Period
+              </label>
+              <select
+                id="tracker-response-period"
+                aria-label="Response deadline period"
+                value={
+                  RESPONSE_PERIOD_PRESETS.includes(
+                    responsePeriodDays as (typeof RESPONSE_PERIOD_PRESETS)[number]
+                  )
+                    ? String(responsePeriodDays)
+                    : "custom"
+                }
+                onChange={(e) => {
+                  if (e.target.value !== "custom") {
+                    handleResponsePeriodChange(Number(e.target.value));
+                  }
+                }}
+                className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+              >
+                {RESPONSE_PERIOD_PRESETS.map((days) => (
+                  <option key={days} value={days} className="bg-zinc-900">
+                    {days} days
+                  </option>
+                ))}
+                {!RESPONSE_PERIOD_PRESETS.includes(
+                  responsePeriodDays as (typeof RESPONSE_PERIOD_PRESETS)[number]
+                ) && (
+                  <option value="custom" className="bg-zinc-900">
+                    {responsePeriodDays} days
+                  </option>
+                )}
+              </select>
+              <input
+                type="number"
+                aria-label="Custom response period days"
+                min={MIN_RESPONSE_PERIOD_DAYS}
+                max={MAX_RESPONSE_PERIOD_DAYS}
+                value={responsePeriodDays}
+                onChange={(e) => {
+                  const parsed = Number(e.target.value);
+                  if (!Number.isNaN(parsed) && parsed > 0) {
+                    handleResponsePeriodChange(parsed);
+                  }
+                }}
+                className="w-12 bg-black/50 border border-white/10 rounded-lg px-1.5 py-0.5 text-xs font-bold text-white text-center focus:outline-none focus:border-white/30"
+              />
+            </div>
           </div>
 
           {/* Requests List (Cards on Mobile, Table on sm+) */}
@@ -427,7 +750,9 @@ export function WithdrawalTrackerView({
               <div className="p-8 sm:p-12 text-center space-y-3">
                 <ClipboardList className="size-8 text-white/20 mx-auto" />
                 <p className="text-sm text-secondary">
-                  No requests match your current search or filters.
+                  {withdrawals.length === 0 && !hasActiveFilters
+                    ? "No withdrawal requests logged yet."
+                    : "No requests match your current search or filters."}
                 </p>
               </div>
             ) : (
@@ -436,6 +761,10 @@ export function WithdrawalTrackerView({
                 <div className="sm:hidden divide-y divide-white/5">
                   {filteredWithdrawals.map((req) => {
                     const isSelected = selectedDetail?.id === req.id;
+                    const countdown = getDeadlineCountdown(
+                      req,
+                      responsePeriodDays
+                    );
                     return (
                       <button
                         key={req.id}
@@ -451,7 +780,7 @@ export function WithdrawalTrackerView({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-white font-mono break-all">
-                              {req.id}
+                              {formatWithdrawalDisplayId(req)}
                             </p>
                             <p className="text-[11px] text-white/75 font-medium mt-0.5 break-words">
                               {req.referenceId}
@@ -468,6 +797,14 @@ export function WithdrawalTrackerView({
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/40">
                           <span>{req.requestType}</span>
+                          <span
+                            className={cn(
+                              "inline-flex px-2 py-0.5 rounded-md border text-[10px] font-semibold",
+                              getCountdownBadgeClass(countdown.state)
+                            )}
+                          >
+                            {countdown.label}
+                          </span>
                           <span>{formatDateTime(req.submittedAt)}</span>
                         </div>
                       </button>
@@ -477,7 +814,7 @@ export function WithdrawalTrackerView({
 
                 {/* Desktop / Tablet Table */}
                 <div className="hidden sm:block overflow-x-auto">
-                  <table className="w-full min-w-[540px] text-left border-collapse">
+                  <table className="w-full min-w-[600px] text-left border-collapse">
                     <thead>
                       <tr className="bg-white/[0.03] border-b border-white/5">
                         <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
@@ -490,6 +827,9 @@ export function WithdrawalTrackerView({
                           Type
                         </th>
                         <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                          Deadline
+                        </th>
+                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
                           Status
                         </th>
                       </tr>
@@ -497,6 +837,10 @@ export function WithdrawalTrackerView({
                     <tbody className="divide-y divide-white/5">
                       {filteredWithdrawals.map((req) => {
                         const isSelected = selectedDetail?.id === req.id;
+                        const countdown = getDeadlineCountdown(
+                          req,
+                          responsePeriodDays
+                        );
                         return (
                           <tr
                             key={req.id}
@@ -510,7 +854,7 @@ export function WithdrawalTrackerView({
                           >
                             <td className="p-4">
                               <p className="text-xs font-bold text-white font-mono">
-                                {req.id}
+                                {formatWithdrawalDisplayId(req)}
                               </p>
                               <p className="text-[10px] text-white/35 mt-0.5">
                                 {formatDateTime(req.submittedAt)}
@@ -521,6 +865,16 @@ export function WithdrawalTrackerView({
                             </td>
                             <td className="p-4 text-xs text-white/60">
                               {req.requestType}
+                            </td>
+                            <td className="p-4">
+                              <span
+                                className={cn(
+                                  "inline-flex px-2.5 py-1 rounded-lg border text-[10px] font-semibold whitespace-nowrap",
+                                  getCountdownBadgeClass(countdown.state)
+                                )}
+                              >
+                                {countdown.label}
+                              </span>
                             </td>
                             <td className="p-4">
                               <span
@@ -603,6 +957,182 @@ export function WithdrawalTrackerView({
                     <p className="text-xs text-white/80 leading-relaxed">
                       {selectedDetail.description}
                     </p>
+                  </div>
+                )}
+
+                {/* Expected Response Deadline */}
+                {selectedCountdown && (
+                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-white/50 flex items-center gap-1.5">
+                        <CalendarClock className="size-3.5 text-white/60" />{" "}
+                        Expected Response Deadline
+                      </p>
+                      <span
+                        className={cn(
+                          "inline-flex px-2.5 py-1 rounded-lg border text-[10px] font-bold tracking-wide",
+                          getCountdownBadgeClass(selectedCountdown.state)
+                        )}
+                      >
+                        {selectedCountdown.label}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-white/55">
+                        Expected Due Date ({responsePeriodDays}-day period)
+                      </span>
+                      <span className="font-bold text-white">
+                        {formatShortDate(selectedCountdown.dueDate)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-white/40 leading-relaxed">
+                      {RESPONSE_PERIOD_LIMITATION_NOTE}
+                    </p>
+                  </div>
+                )}
+
+                {/* Withdrawal Letter Generator & Email Handoff */}
+                {generatedLetter && (
+                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-white/60 flex items-center gap-1.5">
+                        <Mail className="size-3.5 text-emerald-400" /> Formal Request Letter & Email Handoff
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="letter-company-name"
+                          className="text-[10px] font-bold uppercase tracking-widest text-white/40"
+                        >
+                          Company Name
+                        </Label>
+                        <Input
+                          id="letter-company-name"
+                          value={companyName}
+                          onChange={(e) => setCompanyName(e.target.value)}
+                          placeholder="e.g., Acme Corp"
+                          className="h-10 bg-black/50 border-white/10 rounded-xl text-xs text-white placeholder:text-white/25"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="letter-recipient-email"
+                          className="text-[10px] font-bold uppercase tracking-widest text-white/40"
+                        >
+                          Privacy Contact Email
+                        </Label>
+                        <Input
+                          id="letter-recipient-email"
+                          type="email"
+                          value={recipientEmail}
+                          onChange={(e) => {
+                            setRecipientEmail(e.target.value);
+                            if (emailError) setEmailError(null);
+                          }}
+                          placeholder="privacy@company.com"
+                          className="h-10 bg-black/50 border-white/10 rounded-xl text-xs text-white placeholder:text-white/25"
+                        />
+                      </div>
+                    </div>
+
+                    {emailError && (
+                      <p className="text-xs text-red-400 font-medium" role="alert">
+                        {emailError}
+                      </p>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                        Generated Letter Preview
+                      </p>
+                      <pre
+                        aria-label="Generated withdrawal letter"
+                        className="p-3.5 rounded-xl bg-black/60 border border-white/10 text-xs text-white/80 whitespace-pre-wrap font-sans leading-relaxed max-h-52 overflow-y-auto"
+                      >
+                        {generatedLetter.body}
+                      </pre>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleCopyLetter}
+                        className="flex-1 h-10 rounded-xl border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white gap-2"
+                      >
+                        {copiedLetter ? (
+                          <>
+                            <Check className="size-3.5 text-emerald-400" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" /> Copy Letter
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={handleSendViaEmail}
+                        className="flex-1 h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-wider gap-2"
+                      >
+                        <Send className="size-3.5" /> Send via Email
+                      </Button>
+                    </div>
+
+                    {activeHandoff?.status === "initiated" && (
+                      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                            Email Handoff Initiated
+                          </p>
+                          <p className="text-xs text-amber-100/85 leading-relaxed">
+                            Opened your email application for{" "}
+                            <span className="font-semibold text-white">
+                              {activeHandoff.recipient}
+                            </span>
+                            . ConsentIQ cannot verify email delivery automatically—confirm below only after you have sent the message.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            onClick={handleConfirmEmailSent}
+                            disabled={isConfirmingEmail}
+                            className="h-9 px-3.5 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-black uppercase tracking-wider"
+                          >
+                            {isConfirmingEmail
+                              ? "Recording..."
+                              : "Confirm Email Sent"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleDismissHandoff}
+                            disabled={isConfirmingEmail}
+                            className="h-9 px-3.5 rounded-xl border-white/15 bg-transparent hover:bg-white/10 text-xs font-semibold text-white/75"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeHandoff?.status === "confirmed" && (
+                      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5">
+                        <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <p className="text-xs text-emerald-200/90 leading-relaxed">
+                          <span className="font-bold text-emerald-300">
+                            User-Confirmed Email Sent:
+                          </span>{" "}
+                          Confirmed sent to {activeHandoff.recipient}
+                          {activeHandoff.recordedInAudit
+                            ? " and recorded in audit history."
+                            : " (audit history unchanged because request is Completed)."}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 

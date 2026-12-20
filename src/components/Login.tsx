@@ -1,5 +1,5 @@
-import { SignIn1 } from "@/components/ui/modern-stunning-sign-in";
+import AuthSplitPage from "@/components/ui/animated-characters-auth-page";
 
 export default function Login() {
-  return <SignIn1 />;
+  return <AuthSplitPage initialMode="login" />;
 }

@@ -8,15 +8,26 @@ import Testimonials from "./components/Testimonials";
 import Blog from "./components/Blog";
 import FAQ from "./components/FAQ";
 import Footer from "./components/Footer";
-import Login from "./components/Login";
-import SignUp from "./components/SignUp";
-import ForgotPassword from "./components/ForgotPassword";
-import Dashboard from "./components/Dashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./lib/auth-context";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { useScrollReveal } from "./lib/useScrollReveal";
+
+const LazyAuthSplitPage = lazy(
+  () => import("./components/ui/animated-characters-auth-page")
+);
+const LazyForgotPassword = lazy(() => import("./components/ForgotPassword"));
+const LazyResetPassword = lazy(() => import("./components/ResetPassword"));
+const LazyDashboard = lazy(() => import("./components/Dashboard"));
+
+function RouteFallback() {
+  return (
+    <div className="min-h-[100dvh] bg-[#000000] text-white/40 flex items-center justify-center text-xs uppercase tracking-[0.2em]">
+      Loading...
+    </div>
+  );
+}
 
 export default function App() {
   const location = useLocation();
@@ -37,16 +48,20 @@ export default function App() {
   return (
     <AuthProvider>
       <div className="relative min-h-[100dvh] bg-brand-bg-top overflow-x-clip selection:bg-white selection:text-black">
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<SignUp />} />
-          <Route path="/signup" element={<Navigate to="/register" replace />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route element={<LazyAuthSplitPage />}>
+            <Route path="/login" element={null} />
+            <Route path="/signup" element={null} />
+            <Route path="/register" element={null} />
+          </Route>
+          <Route path="/forgot-password" element={<LazyForgotPassword />} />
+          <Route path="/reset-password" element={<LazyResetPassword />} />
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <Dashboard initialSection="Dashboard" />
+                <LazyDashboard initialSection="Dashboard" />
               </ProtectedRoute>
             }
           />
@@ -54,7 +69,7 @@ export default function App() {
             path="/policy-analysis"
             element={
               <ProtectedRoute>
-                <Dashboard initialSection="Policy Analysis" />
+                <LazyDashboard initialSection="Policy Analysis" />
               </ProtectedRoute>
             }
           />
@@ -62,7 +77,7 @@ export default function App() {
             path="/withdrawal-tracker"
             element={
               <ProtectedRoute>
-                <Dashboard initialSection="Withdrawal Tracker" />
+                <LazyDashboard initialSection="Withdrawal Tracker" />
               </ProtectedRoute>
             }
           />
@@ -70,7 +85,7 @@ export default function App() {
             path="/settings"
             element={
               <ProtectedRoute>
-                <Dashboard initialSection="Settings / About" />
+                <LazyDashboard initialSection="Settings / About" />
               </ProtectedRoute>
             }
           />
@@ -95,6 +110,7 @@ export default function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </div>
     </AuthProvider>
   );

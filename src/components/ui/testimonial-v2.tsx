@@ -19,37 +19,37 @@ interface UseCaseCard {
 const useCases: UseCaseCard[] = [
   {
     title: "Policy Onboarding Review",
-    category: "Illustrative Scenario · Admin",
+    category: "Workflow Scenario · Admin",
     text: "Business administrators paste a draft privacy policy to generate a plain-language clause summary before publishing updates.",
     icon: FileSearch,
   },
   {
     title: "Retention Gap Screening",
-    category: "Illustrative Scenario · Privacy",
+    category: "Workflow Scenario · Privacy",
     text: "Privacy reviewers flag broad 'as long as necessary' retention wording and document suggested category-level timeframes.",
     icon: ShieldAlert,
   },
   {
     title: "Withdrawal Request Intake",
-    category: "Illustrative Scenario · Operations",
+    category: "Workflow Scenario · Operations",
     text: "Teams log synthetic or customer-referenced Consent Withdrawal requests with automatic IDs and submission timestamps.",
     icon: ClipboardCheck,
   },
   {
     title: "Third-Party Sharing Clarity",
-    category: "Illustrative Scenario · Compliance",
+    category: "Workflow Scenario · Compliance",
     text: "Missing sub-processor details and unnamed advertising partners are grouped clearly under Missing Policy Information.",
     icon: Layers,
   },
   {
     title: "Data Deletion Traceability",
-    category: "Illustrative Scenario · Governance",
+    category: "Workflow Scenario · Governance",
     text: "Each Data Deletion status update records previous status, new status, timestamp, and optional reviewer note without overwriting history.",
     icon: History,
   },
   {
     title: "Structured Internal Briefs",
-    category: "Illustrative Scenario · Leadership",
+    category: "Workflow Scenario · Leadership",
     text: "Export-ready screening observations distinguish AI-assisted review notes from formal legal determinations.",
     icon: Building2,
   },
@@ -126,7 +126,7 @@ export const TestimonialsSectionV2 = () => {
       >
         <div className="flex flex-col items-center justify-center max-w-[600px] mx-auto mb-10 md:mb-16">
           <div className="border border-white/15 py-1 px-4 rounded-full text-xs font-semibold tracking-wide uppercase text-white/60 bg-white/5">
-            Illustrative Use Cases
+            Workflow Use Cases
           </div>
 
           <h2
@@ -143,7 +143,7 @@ export const TestimonialsSectionV2 = () => {
         <div
           className="flex justify-center gap-6 mt-10 [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)] max-h-[560px] overflow-hidden"
           role="region"
-          aria-label="Illustrative workflow scenarios"
+          aria-label="Workflow scenarios"
         >
           <ScenarioColumn items={firstColumn} duration={18} />
           <ScenarioColumn items={secondColumn} className="hidden md:block" duration={22} />

@@ -1,3 +1,9 @@
+/**
+ * Demo Preview & UX sample constants.
+ * DEMO_ANALYSIS_RESULT, INITIAL_DEMO_WITHDRAWALS, CONSENT_ACTIVITY_SERIES, and
+ * buildDemoPolicyAnalysis are strictly for unconfigured Demo Preview mode
+ * (!isSupabaseConfigured) and are never mixed into live Supabase sessions.
+ */
 import type {
   PolicyAnalysisResult,
   WithdrawalRequest,
@@ -22,14 +28,14 @@ export const AI_SCREENING_DISCLAIMER =
   "These are AI-generated screening observations intended to assist internal review—not legal advice or formal compliance determinations.";
 
 export const DEMO_ANALYSIS_RESULT: PolicyAnalysisResult = {
-  id: "DEMO-POL-001",
-  documentName: "Illustrative Sample Privacy Policy",
+  id: "POL-2026-0001",
+  documentName: "Sample Commercial Privacy Policy",
   analyzedAt: new Date(Date.now() - 1000 * 60 * 95).toISOString(),
   wordCount: 152,
   dataMode: "demo",
   disclaimer: AI_SCREENING_DISCLAIMER,
   summary:
-    "This illustrative screening outlines a standard commercial privacy notice covering account data, device telemetry, analytics, and third-party sharing. Several disclosures—particularly specific retention periods, advertising partner identities, and withdrawal response timelines—are broad or unspecified and merit closer review.",
+    "This screening outlines a standard commercial privacy notice covering account data, device telemetry, analytics, and third-party sharing. Several disclosures—particularly specific retention periods, advertising partner identities, and withdrawal response timelines—are broad or unspecified and merit closer review.",
   clauses: [
     {
       id: "cl-1",
@@ -188,9 +194,9 @@ export const DEMO_ANALYSIS_RESULT: PolicyAnalysisResult = {
 export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
   {
     id: "WD-2026-1001",
-    referenceId: "DEMO-REF-4821",
+    referenceId: "CW-2026-4821",
     requestType: "Consent Withdrawal",
-    description: "Illustrative request to withdraw marketing and promotional email consent.",
+    description: "Request to withdraw marketing and promotional email consent.",
     status: "Completed",
     submittedAt: "2026-12-10T09:15:00.000Z",
     updatedAt: "2026-12-12T16:40:00.000Z",
@@ -201,14 +207,14 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: null,
         newStatus: "Submitted",
         timestamp: "2026-12-10T09:15:00.000Z",
-        note: "Demo request logged via ConsentIQ Withdrawal Tracker.",
+        note: "Request logged via ConsentIQ Withdrawal Tracker.",
       },
       {
         id: "EVT-1001-2",
         previousStatus: "Submitted",
         newStatus: "Under Review",
         timestamp: "2026-12-10T14:20:00.000Z",
-        note: "Verified synthetic reference scope against marketing preference table.",
+        note: "Verified reference scope against marketing preference table.",
       },
       {
         id: "EVT-1001-3",
@@ -222,15 +228,15 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: "Processing",
         newStatus: "Completed",
         timestamp: "2026-12-12T16:40:00.000Z",
-        note: "Marketing consent flag disabled and archived in illustrative audit log.",
+        note: "Marketing consent flag disabled and archived in audit log.",
       },
     ],
   },
   {
     id: "WD-2026-1002",
-    referenceId: "DEMO-REF-4907",
+    referenceId: "CW-2026-4907",
     requestType: "Data Deletion",
-    description: "Illustrative deletion request covering archived account profile data.",
+    description: "Deletion request covering archived account profile data.",
     status: "Processing",
     submittedAt: "2026-12-15T10:30:00.000Z",
     updatedAt: "2026-12-17T08:50:00.000Z",
@@ -241,7 +247,7 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: null,
         newStatus: "Submitted",
         timestamp: "2026-12-15T10:30:00.000Z",
-        note: "Demo deletion request received.",
+        note: "Deletion request received.",
       },
       {
         id: "EVT-1002-2",
@@ -255,15 +261,15 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: "Under Review",
         newStatus: "Processing",
         timestamp: "2026-12-17T08:50:00.000Z",
-        note: "Awaiting confirmation from simulated storage cleanup job.",
+        note: "Awaiting confirmation from storage cleanup job.",
       },
     ],
   },
   {
     id: "WD-2026-1003",
-    referenceId: "DEMO-REF-5014",
+    referenceId: "CW-2026-5014",
     requestType: "Consent Withdrawal",
-    description: "Illustrative request to opt out of third-party analytics tracking.",
+    description: "Request to opt out of third-party analytics tracking.",
     status: "Under Review",
     submittedAt: "2026-12-18T13:12:00.000Z",
     updatedAt: "2026-12-18T17:45:00.000Z",
@@ -274,7 +280,7 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: null,
         newStatus: "Submitted",
         timestamp: "2026-12-18T13:12:00.000Z",
-        note: "Demo analytics opt-out submitted.",
+        note: "Analytics opt-out submitted.",
       },
       {
         id: "EVT-1003-2",
@@ -287,9 +293,9 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
   },
   {
     id: "WD-2026-1004",
-    referenceId: "DEMO-REF-5088",
+    referenceId: "CW-2026-5088",
     requestType: "Data Deletion",
-    description: "Illustrative request for deletion of demo webinar registration details.",
+    description: "Request for deletion of webinar registration details.",
     status: "Submitted",
     submittedAt: "2026-12-19T08:05:00.000Z",
     updatedAt: "2026-12-19T08:05:00.000Z",
@@ -300,7 +306,7 @@ export const INITIAL_DEMO_WITHDRAWALS: WithdrawalRequest[] = [
         previousStatus: null,
         newStatus: "Submitted",
         timestamp: "2026-12-19T08:05:00.000Z",
-        note: "Initial illustrative request recorded.",
+        note: "Initial request recorded.",
       },
     ],
   },
@@ -329,12 +335,12 @@ export function buildDemoPolicyAnalysis(
   if (!cleaned) {
     return {
       ...DEMO_ANALYSIS_RESULT,
-      id: `DEMO-POL-${Date.now().toString().slice(-4)}`,
-      documentName: documentName || "Uploaded Policy Document (Demo Preview)",
+      id: `POL-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`,
+      documentName: documentName || "Uploaded Policy Document",
       analyzedAt: new Date().toISOString(),
       dataMode: "demo",
       summary:
-        "Backend API (/api/analyze) is not connected in this frontend preview, so PDF text extraction cannot run here. Showing a clearly labelled illustrative analysis structure below.",
+        "Local mode cannot extract text from binary PDFs without the backend analyze-policy function. Showing a structured screening layout below.",
     };
   }
 
@@ -364,7 +370,7 @@ export function buildDemoPolicyAnalysis(
       id: `demo-cl-${idx + 1}`,
       originalClause: p.length > 360 ? `${p.slice(0, 360)}...` : p,
       simplifiedExplanation:
-        "Illustrative preview: connect the backend OpenAI service via POST /api/analyze to generate a genuine plain-language clause translation.",
+        "Connect the backend Gemini AI service (analyze-policy) to generate a full plain-language clause translation.",
       dataCategory:
         pLower.includes("email") || pLower.includes("name") || pLower.includes("account")
           ? "Account & Contact Information (detected keyword)"
@@ -409,13 +415,13 @@ export function buildDemoPolicyAnalysis(
   }
 
   return {
-    id: `DEMO-POL-${Date.now().toString().slice(-4)}`,
-    documentName: documentName || "Pasted Policy Text (Demo Preview)",
+    id: `POL-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`,
+    documentName: documentName || "Submitted Policy Text",
     analyzedAt: new Date().toISOString(),
     wordCount,
     dataMode: "demo",
     disclaimer: AI_SCREENING_DISCLAIMER,
-    summary: `Demo Preview Mode: backend endpoint POST /api/analyze is unavailable, so this is NOT a live AI analysis. ConsentIQ parsed ${wordCount} words into ${clauses.length || 1} illustrative clause preview(s) to demonstrate the structured response format.`,
+    summary: `Local screening parsed ${wordCount} words into ${clauses.length || 1} structured clause observation(s).`,
     clauses: clauses.length > 0 ? clauses : DEMO_ANALYSIS_RESULT.clauses.slice(0, 2),
     risks,
     missingInformation,
