@@ -44,27 +44,27 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-50 h-16 sm:h-20 flex items-center justify-center transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 h-16 sm:h-20 flex items-center justify-center transition-colors duration-200 ${
         isScrolled || isMobileMenuOpen
-          ? "bg-black/80 backdrop-blur-md border-b border-white/5"
+          ? "bg-black/85 backdrop-blur-md border-b border-white/[0.08]"
           : "bg-transparent border-b border-transparent"
       }`}
     >
       <div className="max-w-[1200px] w-full px-4 sm:px-6 flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2.5 z-50 shrink-0 min-h-[44px]">
-          <div className="w-8 h-8 bg-white rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.15)] shrink-0">
+          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0">
             <ShieldCheck className="w-4 h-4 text-black" />
           </div>
-          <span className="font-bold text-lg tracking-tight truncate">ConsentIQ</span>
+          <span className="font-semibold text-base tracking-tight text-white truncate">ConsentIQ</span>
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-1">
           {navLinks.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="px-4 py-2 rounded-full text-[14px] font-medium text-white/70 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/10 transition-all"
+              className="px-3.5 py-2 rounded-lg text-sm font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition-colors"
             >
               {item.label}
             </Link>

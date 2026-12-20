@@ -32,32 +32,33 @@ export default function Features() {
   return (
     <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6" id="features">
       <div className="max-w-[1200px] mx-auto">
-        <div className="mb-10 sm:mb-16">
-          <div className="inline-block px-4 py-1.5 rounded-full glass border-white/10 text-[11px] sm:text-[12px] font-medium text-white/50 mb-5 sm:mb-6 uppercase tracking-wider">
-            ● Core Capabilities
+        <div className="mb-10 sm:mb-14">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass border-white/10 text-xs font-medium text-white/55 mb-5">
+            <span className="size-1.5 rounded-full bg-blue-400" />
+            Core Capabilities
           </div>
-          <h2 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-white">
             Three Focused Workflows
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {capabilities.map((cap, i) => (
             <div
               key={i}
-              className="group glass p-6 sm:p-8 lg:p-10 rounded-[1.75rem] sm:rounded-[2.25rem] lg:rounded-[2.5rem] hover:-translate-y-[6px] hover:border-white/20 hover:shadow-[0_0_40px_rgba(255,255,255,0.05)] transition-all duration-300 relative overflow-hidden animate-on-scroll flex flex-col"
-              style={{ transitionDelay: `${i * 150}ms` }}
+              className="group glass p-6 rounded-2xl border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04] transition-colors duration-200 relative overflow-hidden animate-on-scroll flex flex-col"
+              style={{ transitionDelay: `${i * 80}ms` }}
             >
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl glass flex items-center justify-center mb-6 sm:mb-8 group-hover:scale-110 transition-transform">
+              <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center mb-5">
                 {cap.icon}
               </div>
-              <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-3 sm:mb-4">{cap.title}</h3>
-              <p className="text-sm sm:text-base text-brand-text-secondary leading-relaxed flex-1 mb-6">
+              <h3 className="text-lg sm:text-xl font-semibold mb-2.5 text-white tracking-tight">{cap.title}</h3>
+              <p className="text-sm text-brand-text-secondary leading-relaxed flex-1 mb-5">
                 {cap.description}
               </p>
               <Link
                 to={cap.to}
-                className="inline-flex items-center min-h-[40px] text-xs font-bold uppercase tracking-widest text-white/60 group-hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[36px] text-xs font-semibold text-white/70 group-hover:text-white transition-colors"
               >
                 {cap.cta} →
               </Link>

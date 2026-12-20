@@ -120,7 +120,7 @@ export default function LoadingScreen() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={handleEnter}
-                    className="group relative px-14 py-5 bg-white/[0.02] backdrop-blur-md rounded-xl border border-white/10 hover:border-white/20 transition-all duration-300 overflow-hidden"
+                    className="group relative px-14 py-5 bg-white/[0.02] backdrop-blur-md rounded-xl border border-white/10 hover:border-white/20 transition-colors duration-300 overflow-hidden"
                   >
                     <div className="absolute inset-0 bg-white/[0.02] opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="relative flex items-center gap-3 text-base font-bold tracking-tight text-white/90">

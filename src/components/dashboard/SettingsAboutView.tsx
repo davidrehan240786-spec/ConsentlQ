@@ -76,7 +76,7 @@ export function SettingsAboutView({ health }: SettingsAboutViewProps) {
         {/* Left 2 Columns */}
         <div className="lg:col-span-2 space-y-5 sm:space-y-6 min-w-0">
           {/* Product Information */}
-          <div className="glass p-5 sm:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
+          <div className="glass p-5 sm:p-8 rounded-2xl sm:rounded-2xl border-white/10 space-y-5">
             <div className="flex items-center gap-4">
               <div className="size-12 rounded-2xl bg-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="size-6 text-black" />
@@ -103,7 +103,7 @@ export function SettingsAboutView({ health }: SettingsAboutViewProps) {
           </div>
 
           {/* Basic Workspace Preferences */}
-          <div className="glass p-5 sm:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
+          <div className="glass p-5 sm:p-8 rounded-2xl sm:rounded-2xl border-white/10 space-y-5">
             <div className="flex items-center gap-2.5">
               <FileSearch className="size-4 text-white/60" />
               <h3 className="text-lg font-bold text-white">
@@ -204,7 +204,7 @@ export function SettingsAboutView({ health }: SettingsAboutViewProps) {
         {/* Right Column */}
         <div className="space-y-5 sm:space-y-6 min-w-0">
           {/* Application Information */}
-          <div className="glass p-5 sm:p-7 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
+          <div className="glass p-5 sm:p-7 rounded-2xl sm:rounded-2xl border-white/10 space-y-5">
             <h3 className="text-base font-bold text-white">
               Application Information
             </h3>
@@ -244,7 +244,7 @@ export function SettingsAboutView({ health }: SettingsAboutViewProps) {
           </div>
 
           {/* Account / Session */}
-          <div className="glass p-5 sm:p-7 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-5">
+          <div className="glass p-5 sm:p-7 rounded-2xl sm:rounded-2xl border-white/10 space-y-5">
             <div className="flex items-center gap-2.5">
               <User className="size-4 text-white/60" />
               <h3 className="text-base font-bold text-white">

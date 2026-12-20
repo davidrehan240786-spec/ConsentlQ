@@ -235,7 +235,7 @@ export default function Dashboard({
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex flex-col h-[100dvh] sticky top-0 border-r border-white/5 bg-black/40 backdrop-blur-2xl p-5 transition-all duration-300 shrink-0",
+          "hidden lg:flex flex-col h-[100dvh] sticky top-0 border-r border-white/[0.08] bg-black/50 backdrop-blur-xl p-4 transition-[width] duration-200 shrink-0",
           isCollapsed ? "w-24" : "w-72"
         )}
       >
@@ -246,7 +246,7 @@ export default function Dashboard({
           )}
         >
           <Link to="/" className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-white flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.2)] shrink-0">
+            <div className="size-9 rounded-lg bg-white flex items-center justify-center shrink-0">
               <ShieldCheck className="size-5 text-black" />
             </div>
             {!isCollapsed && (
@@ -288,16 +288,16 @@ export default function Dashboard({
                 title={isCollapsed ? item.label : undefined}
                 onClick={() => handleNavigate(item.label)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-200 group",
+                  "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors duration-150 group",
                   isCollapsed && "justify-center px-0",
                   isActive
-                    ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.1)]"
-                    : "text-secondary hover:text-white hover:bg-white/5"
+                    ? "bg-white text-black"
+                    : "text-secondary hover:text-white hover:bg-white/[0.06]"
                 )}
               >
                 <item.icon
                   className={cn(
-                    "size-5 shrink-0 transition-transform group-hover:scale-110",
+                    "size-[18px] shrink-0 transition-colors",
                     isActive ? "text-black" : "text-secondary"
                   )}
                 />
@@ -316,7 +316,7 @@ export default function Dashboard({
             to="/"
             title={isCollapsed ? "Back to Home" : undefined}
             className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-secondary hover:text-white hover:bg-white/5 transition-all group",
+              "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-secondary hover:text-white hover:bg-white/[0.06] transition-colors group",
               isCollapsed && "justify-center px-0"
             )}
           >
@@ -344,7 +344,7 @@ export default function Dashboard({
               onClick={() => handleNavigate(item.label)}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-all px-1 min-h-[48px] w-full rounded-xl",
+                "flex flex-col items-center justify-center gap-1 transition-colors px-1 min-h-[48px] w-full rounded-xl",
                 isActive ? "text-white bg-white/[0.06]" : "text-secondary"
               )}
             >
@@ -366,7 +366,7 @@ export default function Dashboard({
               to="/"
               aria-label="Back to Home"
               title="Back to Home"
-              className="lg:hidden size-10 rounded-xl bg-white flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95 transition-transform shrink-0"
+              className="lg:hidden size-9 rounded-lg bg-white flex items-center justify-center hover:bg-zinc-200 active:scale-95 transition-colors shrink-0"
             >
               <ShieldCheck className="size-5 text-black" />
             </Link>

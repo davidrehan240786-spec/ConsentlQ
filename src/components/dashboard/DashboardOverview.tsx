@@ -221,7 +221,7 @@ export function DashboardOverview({
               Consent Intelligence Overview
             </h1>
             {dataMode === "live" && (
-              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+              <span className="text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
                 Live Records
               </span>
             )}
@@ -254,7 +254,7 @@ export function DashboardOverview({
         <div className="xl:col-span-3 space-y-5 sm:space-y-6 min-w-0">
           {/* 4 Required KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            <div className="group glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 hover:border-white/15 transition-all relative overflow-hidden min-w-0">
+            <div className="group glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border-white/5 hover:border-white/15 transition-colors relative overflow-hidden min-w-0">
               <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <FileSearch className="size-10 sm:size-14" />
               </div>
@@ -262,7 +262,7 @@ export function DashboardOverview({
                 Policies Analysed
               </p>
               <div className="flex items-end gap-2">
-                <h2 className="text-3xl sm:text-4xl font-black text-white">
+                <h2 className="text-3xl sm:text-4xl font-semibold text-white">
                   {policiesAnalysed}
                 </h2>
               </div>
@@ -273,7 +273,7 @@ export function DashboardOverview({
               </p>
             </div>
 
-            <div className="group glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 hover:border-white/15 transition-all relative overflow-hidden min-w-0">
+            <div className="group glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border-white/5 hover:border-white/15 transition-colors relative overflow-hidden min-w-0">
               <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <ClipboardList className="size-10 sm:size-14" />
               </div>
@@ -281,7 +281,7 @@ export function DashboardOverview({
                 Total Requests
               </p>
               <div className="flex items-end gap-2">
-                <h2 className="text-3xl sm:text-4xl font-black text-white">
+                <h2 className="text-3xl sm:text-4xl font-semibold text-white">
                   {totalRequests}
                 </h2>
               </div>
@@ -290,7 +290,7 @@ export function DashboardOverview({
               </p>
             </div>
 
-            <div className="group glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 hover:border-white/15 transition-all relative overflow-hidden min-w-0">
+            <div className="group glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border-white/5 hover:border-white/15 transition-colors relative overflow-hidden min-w-0">
               <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <Clock className="size-10 sm:size-14" />
               </div>
@@ -298,7 +298,7 @@ export function DashboardOverview({
                 Pending Requests
               </p>
               <div className="flex items-end gap-2">
-                <h2 className="text-3xl sm:text-4xl font-black text-amber-300">
+                <h2 className="text-3xl sm:text-4xl font-semibold text-amber-300">
                   {pendingRequests}
                 </h2>
               </div>
@@ -307,7 +307,7 @@ export function DashboardOverview({
               </p>
             </div>
 
-            <div className="group glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 hover:border-white/15 transition-all relative overflow-hidden bg-white/[0.04] min-w-0">
+            <div className="group glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border-white/5 hover:border-white/15 transition-colors relative overflow-hidden bg-white/[0.04] min-w-0">
               <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-15 transition-opacity">
                 <CheckCircle2 className="size-10 sm:size-14 text-emerald-400" />
               </div>
@@ -315,7 +315,7 @@ export function DashboardOverview({
                 Completed Requests
               </p>
               <div className="flex items-end gap-2">
-                <h2 className="text-3xl sm:text-4xl font-black text-emerald-400">
+                <h2 className="text-3xl sm:text-4xl font-semibold text-emerald-400">
                   {completedRequests}
                 </h2>
               </div>
@@ -326,7 +326,7 @@ export function DashboardOverview({
           </div>
 
           {/* Recent Policy Screenings */}
-          <div className="glass p-4 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 min-w-0">
+          <div className="glass p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl border-white/5 min-w-0">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
               <div>
                 <h3 className="text-lg sm:text-xl font-bold text-white">
@@ -415,7 +415,7 @@ export function DashboardOverview({
                 <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-white/10 text-[10px] font-black uppercase tracking-widest text-white/40">
+                      <tr className="border-b border-white/10 text-[10px] font-semibold uppercase tracking-widest text-white/40">
                         <th className="py-3 pr-4">Policy Name</th>
                         <th className="py-3 px-4">Analysis Date</th>
                         <th className="py-3 px-4">Findings</th>
@@ -482,7 +482,7 @@ export function DashboardOverview({
           {/* Bottom Row: Recent Withdrawal Requests + Policy Analysis Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
             {/* Recent Withdrawal Requests */}
-            <div className="glass p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 flex flex-col min-w-0">
+            <div className="glass p-5 sm:p-6 rounded-2xl sm:rounded-2xl border-white/5 flex flex-col min-w-0">
               <div className="flex justify-between items-center gap-2 mb-5 sm:mb-6">
                 <h3 className="font-bold text-white text-base sm:text-lg truncate">
                   Recent Withdrawal Requests
@@ -543,7 +543,7 @@ export function DashboardOverview({
             </div>
 
             {/* Policy Analysis Summary */}
-            <div className="glass p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 flex flex-col min-w-0">
+            <div className="glass p-5 sm:p-6 rounded-2xl sm:rounded-2xl border-white/5 flex flex-col min-w-0">
               <div className="flex justify-between items-center gap-2 mb-4">
                 <h3 className="font-bold text-white text-base sm:text-lg truncate">
                   Policy Analysis Summary
@@ -554,7 +554,7 @@ export function DashboardOverview({
               </div>
               <div className="relative h-[188px] flex items-center justify-center">
                 <div className="absolute inset-0 flex items-center justify-center flex-col z-10 pointer-events-none px-4 text-center">
-                  <span className="text-2xl sm:text-3xl font-black text-white leading-none">
+                  <span className="text-2xl sm:text-3xl font-semibold text-white leading-none">
                     {completionPct}%
                   </span>
                   <span className="text-[10px] font-bold text-secondary uppercase tracking-wider mt-1.5">
@@ -600,19 +600,19 @@ export function DashboardOverview({
                 <>
                   <div className="grid grid-cols-3 gap-2 mt-2 mb-5 text-center">
                     <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                      <p className="text-lg font-black text-white">{totalClauses}</p>
+                      <p className="text-lg font-semibold text-white">{totalClauses}</p>
                       <p className="text-[10px] text-secondary uppercase tracking-wider">
                         Clauses
                       </p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                      <p className="text-lg font-black text-amber-300">{totalRisks}</p>
+                      <p className="text-lg font-semibold text-amber-300">{totalRisks}</p>
                       <p className="text-[10px] text-secondary uppercase tracking-wider">
                         Findings
                       </p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                      <p className="text-lg font-black text-white">{totalMissing}</p>
+                      <p className="text-lg font-semibold text-white">{totalMissing}</p>
                       <p className="text-[10px] text-secondary uppercase tracking-wider">
                         Missing
                       </p>
@@ -641,7 +641,7 @@ export function DashboardOverview({
         {/* Right Panel */}
         <div className="space-y-5 sm:space-y-6 min-w-0">
           {/* Recent Activity */}
-          <div className="glass p-5 sm:p-7 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 bg-gradient-to-b from-white/[0.03] to-transparent">
+          <div className="glass p-5 sm:p-7 rounded-2xl sm:rounded-2xl border-white/5 bg-gradient-to-b from-white/[0.03] to-transparent">
             <div className="flex items-center justify-between mb-6">
               <h3 className="font-bold text-white">Recent Activity</h3>
               <History className="size-4 text-white/40" />
@@ -688,7 +688,7 @@ export function DashboardOverview({
           </div>
 
           {/* Risk Distribution */}
-          <div className="glass p-5 sm:p-7 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5">
+          <div className="glass p-5 sm:p-7 rounded-2xl sm:rounded-2xl border-white/5">
             <div className="flex items-center justify-between mb-5 sm:mb-6">
               <h3 className="font-bold text-white">Risk Distribution</h3>
               <ShieldAlert className="size-4 text-amber-400" />

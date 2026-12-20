@@ -34,14 +34,10 @@ export default function Hero() {
 
       {/* Floating Elements - Left (Preserved layout) */}
       <div className="absolute left-[4%] 2xl:left-[8%] top-[30%] hidden xl:block z-20">
-        <div className="absolute -inset-20 bg-amber-500/10 blur-[100px] rounded-full animate-pulse" />
-
-        <div className="glass p-4 rounded-2xl w-64 mb-6 animate-float relative border-amber-500/20">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+        <div className="glass p-4 rounded-xl w-64 mb-4 relative border-white/10">
+          <div className="flex items-center gap-2.5 mb-2">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="text-xs font-medium text-amber-300">
               High Risk · Sample
             </span>
           </div>
@@ -50,16 +46,14 @@ export default function Hero() {
           </p>
         </div>
 
-        <div className="glass p-4 rounded-2xl w-56 ml-12 animate-float [animation-delay:1s] relative border-blue-500/20">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <FileSearch className="w-4 h-4 text-blue-400" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
+        <div className="glass p-4 rounded-xl w-56 ml-10 relative border-white/10">
+          <div className="flex items-center gap-2.5 mb-2">
+            <FileSearch className="w-4 h-4 text-blue-400 shrink-0" />
+            <span className="text-xs font-medium text-blue-300">
               Clause Translated
             </span>
           </div>
-          <p className="text-[11px] text-white/50">
+          <p className="text-xs text-white/55">
             Plain-language purpose &amp; sharing breakdown ready.
           </p>
         </div>
@@ -67,32 +61,26 @@ export default function Hero() {
 
       {/* Floating Elements - Right (Preserved layout) */}
       <div className="absolute right-[4%] 2xl:right-[8%] top-[25%] hidden xl:block z-20">
-        <div className="absolute -inset-20 bg-emerald-500/10 blur-[100px] rounded-full animate-pulse [animation-delay:1s]" />
-
-        <div className="glass p-4 rounded-2xl w-72 mb-6 animate-float [animation-delay:0.5s] relative border-emerald-500/20">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-              <History className="w-4 h-4 text-emerald-400" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+        <div className="glass p-4 rounded-xl w-72 mb-4 relative border-white/10">
+          <div className="flex items-center gap-2.5 mb-2.5">
+            <History className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs font-medium text-emerald-300">
               Audit Event · Sample
             </span>
           </div>
-          <div className="text-emerald-400 font-mono text-xs leading-relaxed">
+          <div className="text-emerald-400 font-mono text-xs leading-relaxed tabular-nums">
             WD-2026-1001 · Processing → Completed
           </div>
         </div>
 
-        <div className="glass p-4 rounded-2xl w-48 mr-12 animate-float [animation-delay:1.5s] relative border-indigo-500/20">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
-              <ClipboardList className="w-4 h-4 text-indigo-400" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
+        <div className="glass p-4 rounded-xl w-52 mr-10 relative border-white/10">
+          <div className="flex items-center gap-2.5 mb-2">
+            <ClipboardList className="w-4 h-4 text-white/70 shrink-0" />
+            <span className="text-xs font-medium text-white/85">
               Evidence Log
             </span>
           </div>
-          <p className="text-[11px] text-white/50">
+          <p className="text-xs text-white/55">
             Timestamped lifecycle history preserved.
           </p>
         </div>
@@ -100,13 +88,12 @@ export default function Hero() {
 
       {/* Hero Content */}
       <div className="max-w-[1000px] w-full px-4 sm:px-6 flex flex-col items-center text-center z-10 relative">
-        <div className="inline-flex items-center gap-2 sm:gap-3 px-3.5 sm:px-4 py-2 rounded-full glass border-white/15 text-[11px] sm:text-[13px] font-medium text-white/70 mb-6 sm:mb-8 relative overflow-hidden group max-w-full">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-emerald-500/10 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <ShieldCheck className="w-4 h-4 text-emerald-400 relative z-10 shrink-0" />
-          <span className="relative z-10 leading-snug">AI-Powered Consent Intelligence Platform</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass border-white/10 text-xs font-medium text-white/70 mb-6 sm:mb-8 max-w-full">
+          <ShieldCheck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+          <span className="leading-snug">Privacy &amp; Consent Intelligence Platform</span>
         </div>
 
-        <h1 className="text-[2rem] sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.12] sm:leading-[1.1] mb-5 sm:mb-6 text-white max-w-4xl">
+        <h1 className="text-[2rem] sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-5 sm:mb-6 text-white max-w-4xl">
           Understand Your Privacy. Take Control of Consent.
         </h1>
 
@@ -117,7 +104,7 @@ export default function Hero() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto max-w-sm sm:max-w-none">
           <Link
             to="/policy-analysis"
-            className="w-full sm:w-auto px-7 sm:px-8 py-3.5 min-h-[48px] inline-flex items-center justify-center rounded-full bg-white text-black font-bold text-sm hover:bg-white/90 transition-all shadow-[0_0_30px_rgba(255,255,255,0.18)] text-center"
+            className="w-full sm:w-auto px-7 sm:px-8 py-3 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-white text-black font-semibold text-sm hover:bg-zinc-200 transition-colors text-center"
           >
             Analyse Privacy Policy
           </Link>

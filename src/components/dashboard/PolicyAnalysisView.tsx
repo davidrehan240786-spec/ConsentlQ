@@ -324,7 +324,7 @@ export function PolicyAnalysisView({
           {/* Input Card */}
           <div
             ref={inputSectionRef}
-            className="glass p-4 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 bg-white/[0.02] relative overflow-hidden scroll-mt-24"
+            className="glass p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl border-white/5 bg-white/[0.02] relative overflow-hidden scroll-mt-24"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5">
               <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
@@ -361,7 +361,7 @@ export function PolicyAnalysisView({
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="Paste the full privacy policy or relevant consent clauses here..."
-                className="w-full h-44 sm:h-52 bg-black/40 border border-white/10 rounded-2xl p-4 sm:p-5 text-white text-base sm:text-sm leading-relaxed focus:outline-none focus:border-white/30 transition-all resize-y placeholder:text-white/25"
+                className="w-full h-44 sm:h-52 bg-black/40 border border-white/10 rounded-2xl p-4 sm:p-5 text-white text-base sm:text-sm leading-relaxed focus:outline-none focus:border-white/30 transition-colors resize-y placeholder:text-white/25"
               />
 
               {selectedFile && (
@@ -426,7 +426,7 @@ export function PolicyAnalysisView({
                   type="button"
                   disabled={isAnalyzing || (!policyText.trim() && !selectedFile)}
                   onClick={handleAnalyze}
-                  className="w-full sm:w-auto sm:ml-auto shrink-0 justify-center rounded-xl bg-white text-black hover:bg-white/90 min-h-[44px] h-11 px-6 font-black uppercase tracking-widest text-xs shadow-[0_0_30px_rgba(255,255,255,0.1)] disabled:opacity-40 transition-all"
+                  className="w-full sm:w-auto sm:ml-auto shrink-0 justify-center rounded-xl bg-white text-black hover:bg-white/90 min-h-[44px] h-11 px-6 font-semibold uppercase tracking-widest text-xs shadow-[0_0_30px_rgba(255,255,255,0.1)] disabled:opacity-40 transition-colors"
                 >
                   {isAnalyzing ? (
                     <span className="flex items-center gap-2">
@@ -496,7 +496,7 @@ export function PolicyAnalysisView({
                         aria-selected={selected}
                         onClick={() => setActiveTab(tab.id)}
                         className={cn(
-                          "px-3 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all truncate",
+                          "px-3 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-colors truncate",
                           selected
                             ? "bg-white text-black shadow-sm"
                             : "text-white/60 hover:text-white hover:bg-white/5"
@@ -510,7 +510,7 @@ export function PolicyAnalysisView({
 
                 {/* Tab 1: Summary */}
                 {activeTab === "summary" && (
-                  <div className="glass p-5 sm:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/10 space-y-4">
+                  <div className="glass p-5 sm:p-8 rounded-2xl sm:rounded-2xl border-white/10 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="size-10 rounded-2xl bg-blue-500/15 flex items-center justify-center text-blue-400 shrink-0">
@@ -528,7 +528,7 @@ export function PolicyAnalysisView({
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border bg-emerald-500/15 text-emerald-400 border-emerald-500/25">
+                        <span className="text-[10px] font-semibold uppercase tracking-widest px-3 py-1 rounded-full border bg-emerald-500/15 text-emerald-400 border-emerald-500/25">
                           Screening Complete
                         </span>
                         <Button
@@ -561,7 +561,7 @@ export function PolicyAnalysisView({
                     </div>
 
                     {activeResult.clauses.length === 0 ? (
-                      <div className="glass p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 text-center text-sm text-secondary">
+                      <div className="glass p-6 sm:p-8 rounded-xl sm:rounded-2xl border-white/5 text-center text-sm text-secondary">
                         No individual clauses were extracted for this policy.
                       </div>
                     ) : (
@@ -569,10 +569,10 @@ export function PolicyAnalysisView({
                         {activeResult.clauses.map((clause, index) => (
                           <div
                             key={clause.id}
-                            className="glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-white/10 space-y-4"
+                            className="glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border-white/10 space-y-4"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+                              <span className="text-[10px] font-semibold uppercase tracking-widest text-white/40">
                                 Clause {index + 1}
                               </span>
                             </div>
@@ -663,7 +663,7 @@ export function PolicyAnalysisView({
                             type="button"
                             onClick={() => setSeverityFilter(sev)}
                             className={cn(
-                              "px-3 py-2 min-h-[36px] rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all",
+                              "px-3 py-2 min-h-[36px] rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors",
                               severityFilter === sev
                                 ? "bg-white text-black border-white"
                                 : "bg-white/5 text-white/50 border-white/10 hover:text-white"
@@ -685,7 +685,7 @@ export function PolicyAnalysisView({
                     </div>
 
                     {filteredRisks.length === 0 ? (
-                      <div className="glass p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 text-center space-y-3">
+                      <div className="glass p-6 sm:p-8 rounded-xl sm:rounded-2xl border-white/5 text-center space-y-3">
                         <p className="text-sm text-secondary">
                           No findings match the selected severity filter.
                         </p>
@@ -706,7 +706,7 @@ export function PolicyAnalysisView({
                           <div
                             key={risk.id}
                             className={cn(
-                              "glass p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border space-y-3 min-w-0",
+                              "glass p-4 sm:p-6 rounded-xl sm:rounded-2xl border space-y-3 min-w-0",
                               getSeverityCardBorder(risk.severity)
                             )}
                           >
@@ -716,7 +716,7 @@ export function PolicyAnalysisView({
                               </h4>
                               <span
                                 className={cn(
-                                  "px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest shrink-0",
+                                  "px-2.5 py-1 rounded-lg border text-[10px] font-semibold uppercase tracking-widest shrink-0",
                                   getSeverityBadge(risk.severity)
                                 )}
                               >
@@ -768,7 +768,7 @@ export function PolicyAnalysisView({
                                         )
                                       );
                                     }}
-                                    className="w-full sm:w-auto h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-wider gap-2 px-4"
+                                    className="w-full sm:w-auto h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-semibold uppercase tracking-wider gap-2 px-4"
                                   >
                                     <ClipboardList className="size-3.5 shrink-0" />
                                     Create Withdrawal Request
@@ -790,7 +790,7 @@ export function PolicyAnalysisView({
                       {activeResult.missingInformation.length})
                     </h3>
                     {activeResult.missingInformation.length === 0 ? (
-                      <div className="glass p-6 rounded-[2rem] border-white/5 text-sm text-secondary">
+                      <div className="glass p-6 rounded-2xl border-white/5 text-sm text-secondary">
                         No missing disclosures were flagged in this screening.
                       </div>
                     ) : (
@@ -798,7 +798,7 @@ export function PolicyAnalysisView({
                         {activeResult.missingInformation.map((item) => (
                           <div
                             key={item.id}
-                            className="glass p-5 rounded-[1.75rem] border-white/10 space-y-2"
+                            className="glass p-5 rounded-2xl border-white/10 space-y-2"
                           >
                             <div className="flex items-center gap-2">
                               <HelpCircle className="size-4 text-amber-300 shrink-0" />
@@ -840,7 +840,7 @@ export function PolicyAnalysisView({
                     type="button"
                     onClick={() => handleSelectRiskCard(sev)}
                     className={cn(
-                      "w-full text-left glass p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2 border transition-all min-w-0 hover:bg-white/[0.06]",
+                      "w-full text-left glass p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2 border transition-colors min-w-0 hover:bg-white/[0.06]",
                       isSelected
                         ? "border-white/30 bg-white/[0.08]"
                         : "border-white/5"
@@ -865,7 +865,7 @@ export function PolicyAnalysisView({
                         {sev}
                       </span>
                     </div>
-                    <span className="text-xl sm:text-2xl font-black text-white shrink-0">
+                    <span className="text-xl sm:text-2xl font-semibold text-white shrink-0">
                       {riskSummaryCounts[sev]}
                     </span>
                   </button>
@@ -875,7 +875,7 @@ export function PolicyAnalysisView({
           )}
 
           {/* Session Analysis History */}
-          <div className="glass p-6 rounded-[2rem] border-white/5 space-y-4">
+          <div className="glass p-6 rounded-2xl border-white/5 space-y-4">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">
               Recent Analyses
             </h3>
@@ -893,7 +893,7 @@ export function PolicyAnalysisView({
                       setSeverityFilter("All");
                     }}
                     className={cn(
-                      "w-full text-left p-3.5 rounded-xl border transition-all",
+                      "w-full text-left p-3.5 rounded-xl border transition-colors",
                       activeResult?.id === item.id
                         ? "bg-white/10 border-white/25"
                         : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05]"
@@ -917,7 +917,7 @@ export function PolicyAnalysisView({
           </div>
 
           {/* Screening Guidance */}
-          <div className="glass p-6 rounded-[2rem] border-white/5 space-y-3">
+          <div className="glass p-6 rounded-2xl border-white/5 space-y-3">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">
               Review Guidance
             </h3>

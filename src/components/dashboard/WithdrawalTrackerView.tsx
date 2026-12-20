@@ -521,12 +521,12 @@ export function WithdrawalTrackerView({
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 sm:gap-6">
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="hidden lg:block text-2xl sm:text-3xl font-black text-white tracking-tighter">
+            <h1 className="hidden lg:block text-2xl sm:text-3xl font-semibold text-white tracking-tighter">
               Withdrawal Tracker
             </h1>
             <span
               className={cn(
-                "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap",
+                "text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap",
                 dataMode === "live"
                   ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                   : "bg-amber-500/10 text-amber-300 border-amber-500/20"
@@ -545,7 +545,7 @@ export function WithdrawalTrackerView({
             <p className="text-[10px] font-bold text-amber-300/80 uppercase tracking-widest">
               Pending
             </p>
-            <p className="text-xl font-black text-amber-300 tabular-nums">
+            <p className="text-xl font-semibold text-amber-300 tabular-nums">
               {pendingCount}
             </p>
           </div>
@@ -553,7 +553,7 @@ export function WithdrawalTrackerView({
             <p className="text-[10px] font-bold text-emerald-400/80 uppercase tracking-widest">
               Completed
             </p>
-            <p className="text-xl font-black text-emerald-400 tabular-nums">
+            <p className="text-xl font-semibold text-emerald-400 tabular-nums">
               {completedCount}
             </p>
           </div>
@@ -570,7 +570,7 @@ export function WithdrawalTrackerView({
       )}
 
       {/* Create Request Form */}
-      <div className="glass p-4 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 bg-white/[0.02]">
+      <div className="glass p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl border-white/5 bg-white/[0.02]">
         <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-3",
@@ -594,7 +594,7 @@ export function WithdrawalTrackerView({
             <Button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-widest min-h-[38px] h-9 px-4 gap-1.5"
+              className="rounded-xl bg-white text-black hover:bg-white/90 text-xs font-semibold uppercase tracking-widest min-h-[38px] h-9 px-4 gap-1.5"
             >
               <Plus className="size-3.5" /> New Request
             </Button>
@@ -629,7 +629,7 @@ export function WithdrawalTrackerView({
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">
+              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
                 Reference ID (Synthetic) *
               </Label>
               <Input
@@ -643,7 +643,7 @@ export function WithdrawalTrackerView({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">
+              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
                 Request Type *
               </Label>
               <select
@@ -662,7 +662,7 @@ export function WithdrawalTrackerView({
               </select>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">
+              <Label className="text-[10px] font-semibold uppercase tracking-widest text-white/40 ml-1">
                 Description (Optional)
               </Label>
               <Textarea
@@ -685,7 +685,7 @@ export function WithdrawalTrackerView({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-auto min-h-[44px] h-11 rounded-xl bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-xs px-8"
+              className="w-full sm:w-auto min-h-[44px] h-11 rounded-xl bg-white text-black hover:bg-white/90 font-semibold uppercase tracking-widest text-xs px-8"
             >
               {isSubmitting ? "Submitting..." : "Submit Request"}
             </Button>
@@ -738,7 +738,7 @@ export function WithdrawalTrackerView({
                   type="button"
                   onClick={() => setStatusFilter(status)}
                   className={cn(
-                    "px-3.5 py-2 min-h-[36px] rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all",
+                    "px-3.5 py-2 min-h-[36px] rounded-xl text-[10px] font-semibold uppercase tracking-widest border transition-colors",
                     statusFilter === status
                       ? "bg-white text-black border-white"
                       : "bg-white/5 text-white/50 border-white/10 hover:text-white"
@@ -805,7 +805,7 @@ export function WithdrawalTrackerView({
           </div>
 
           {/* Requests List (Cards on Mobile, Table on sm+) */}
-          <div className="glass rounded-[1.5rem] sm:rounded-[2rem] border-white/5 overflow-hidden">
+          <div className="glass rounded-xl sm:rounded-2xl border-white/5 overflow-hidden">
             {filteredWithdrawals.length === 0 ? (
               <div className="p-8 sm:p-12 text-center space-y-3">
                 <ClipboardList className="size-8 text-white/20 mx-auto" />
@@ -877,19 +877,19 @@ export function WithdrawalTrackerView({
                   <table className="w-full min-w-[600px] text-left border-collapse">
                     <thead>
                       <tr className="bg-white/[0.03] border-b border-white/5">
-                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                        <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-white/35">
                           Request ID
                         </th>
-                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                        <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-white/35">
                           Reference
                         </th>
-                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                        <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-white/35">
                           Type
                         </th>
-                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                        <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-white/35">
                           Deadline
                         </th>
-                        <th className="p-4 text-[10px] font-black uppercase tracking-widest text-white/35">
+                        <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-white/35">
                           Status
                         </th>
                       </tr>
@@ -961,7 +961,7 @@ export function WithdrawalTrackerView({
         <div className="xl:col-span-5 min-w-0">
           <AnimatePresence mode="wait">
             {isLoadingDetail ? (
-              <div className="glass p-8 sm:p-10 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 flex items-center justify-center gap-3 text-sm text-secondary">
+              <div className="glass p-8 sm:p-10 rounded-xl sm:rounded-2xl border-white/5 flex items-center justify-center gap-3 text-sm text-secondary">
                 <RefreshCcw className="size-4 animate-spin" /> Loading record...
               </div>
             ) : selectedDetail ? (
@@ -970,14 +970,14 @@ export function WithdrawalTrackerView({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}
-                className="glass p-4 sm:p-6 md:p-7 rounded-[1.5rem] sm:rounded-[2rem] border-white/10 space-y-5 sm:space-y-6"
+                className="glass p-4 sm:p-6 md:p-7 rounded-xl sm:rounded-2xl border-white/10 space-y-5 sm:space-y-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1">
                       Request Record
                     </p>
-                    <h3 className="text-base sm:text-lg font-black text-white font-mono break-all">
+                    <h3 className="text-base sm:text-lg font-semibold text-white font-mono break-all">
                       {selectedDetail.id}
                     </h3>
                     <p className="text-xs text-secondary mt-1 break-words">
@@ -997,7 +997,7 @@ export function WithdrawalTrackerView({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
-                      "px-3 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest",
+                      "px-3 py-1 rounded-lg border text-[10px] font-semibold uppercase tracking-widest",
                       getStatusBadge(selectedDetail.status)
                     )}
                   >
@@ -1024,7 +1024,7 @@ export function WithdrawalTrackerView({
                 {selectedCountdown && (
                   <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-white/50 flex items-center gap-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50 flex items-center gap-1.5">
                         <CalendarClock className="size-3.5 text-white/60" />{" "}
                         Expected Response Deadline
                       </p>
@@ -1055,7 +1055,7 @@ export function WithdrawalTrackerView({
                 {generatedLetter && (
                   <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-white/60 flex items-center gap-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60 flex items-center gap-1.5">
                         <Mail className="size-3.5 text-emerald-400" /> Formal Request Letter & Email Handoff
                       </p>
                     </div>
@@ -1135,7 +1135,7 @@ export function WithdrawalTrackerView({
                       <Button
                         type="button"
                         onClick={handleSendViaEmail}
-                        className="flex-1 h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-wider gap-2"
+                        className="flex-1 h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-semibold uppercase tracking-wider gap-2"
                       >
                         <Send className="size-3.5" /> Send via Email
                       </Button>
@@ -1144,7 +1144,7 @@ export function WithdrawalTrackerView({
                     {activeHandoff?.status === "initiated" && (
                       <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
                         <div className="space-y-1">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                          <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
                             Email Handoff Initiated
                           </p>
                           <p className="text-xs text-amber-100/85 leading-relaxed">
@@ -1160,7 +1160,7 @@ export function WithdrawalTrackerView({
                             type="button"
                             onClick={handleConfirmEmailSent}
                             disabled={isConfirmingEmail}
-                            className="h-9 px-3.5 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-black uppercase tracking-wider"
+                            className="h-9 px-3.5 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold uppercase tracking-wider"
                           >
                             {isConfirmingEmail
                               ? "Recording..."
@@ -1201,7 +1201,7 @@ export function WithdrawalTrackerView({
                   onSubmit={handleUpdateStatus}
                   className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4"
                 >
-                  <p className="text-[10px] font-black uppercase tracking-widest text-white/50">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50">
                     Update Status (Appends New Audit Event)
                   </p>
                   <div className="space-y-3">
@@ -1238,7 +1238,7 @@ export function WithdrawalTrackerView({
                 {/* Immutable Chronological Audit History */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-white/60 flex items-center gap-2">
+                    <h4 className="text-xs font-semibold uppercase tracking-widest text-white/60 flex items-center gap-2">
                       <History className="size-4 text-emerald-400" /> Audit History (
                       {selectedDetail.auditHistory.length})
                     </h4>
@@ -1288,7 +1288,7 @@ export function WithdrawalTrackerView({
                 </div>
               </motion.div>
             ) : (
-              <div className="glass p-8 sm:p-12 rounded-[1.5rem] sm:rounded-[2rem] border-white/5 text-center space-y-3">
+              <div className="glass p-8 sm:p-12 rounded-xl sm:rounded-2xl border-white/5 text-center space-y-3">
                 <History className="size-8 text-white/20 mx-auto" />
                 <p className="text-sm text-secondary">
                   Select a request to inspect details, update status, and review its immutable audit history.

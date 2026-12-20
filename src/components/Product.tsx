@@ -73,7 +73,7 @@ export default function Product() {
 
         {/* 1. AI Consent Translator */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-20 items-center animate-on-scroll">
-          <div className="glass p-5 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group min-w-0">
+          <div className="glass p-5 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl md:rounded-2xl shadow-2xl relative overflow-hidden group min-w-0">
             <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-widest text-white/40 font-bold">
@@ -83,12 +83,12 @@ export default function Product() {
                 </span>
               </div>
               <div className="flex justify-end">
-                <div className="glass px-4 md:px-6 py-3 md:py-4 rounded-[1.5rem] md:rounded-[2rem] rounded-tr-none text-[13px] md:text-[14px] max-w-[92%] md:max-w-[85%] text-white/80 break-words">
+                <div className="glass px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl rounded-tr-none text-[13px] md:text-[14px] max-w-[92%] md:max-w-[85%] text-white/80 break-words">
                   &ldquo;We retain personal information for as long as necessary to fulfill business purposes and enforce agreements.&rdquo;
                 </div>
               </div>
               <div className="flex justify-start">
-                <div className="bg-white/10 px-4 md:px-6 py-3 md:py-4 rounded-[1.5rem] md:rounded-[2rem] rounded-tl-none text-[13px] md:text-[14px] max-w-[92%] md:max-w-[85%] text-white/70 space-y-2 break-words">
+                <div className="bg-white/10 px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl rounded-tl-none text-[13px] md:text-[14px] max-w-[92%] md:max-w-[85%] text-white/70 space-y-2 break-words">
                   <span className="text-amber-400 font-bold block">
                     High Screening Concern · Unspecified Retention
                   </span>
@@ -137,7 +137,7 @@ export default function Product() {
             {severityCards.map((item, i) => (
               <div
                 key={i}
-                className="glass p-4 md:p-6 rounded-[1.5rem] md:rounded-[2rem] flex items-center gap-4 hover:bg-white/5 transition-all group relative overflow-hidden"
+                className="glass p-4 md:p-6 rounded-xl md:rounded-2xl flex items-center gap-4 hover:bg-white/5 transition-colors group relative overflow-hidden"
               >
                 <div className="w-10 h-10 rounded-xl glass flex items-center justify-center group-hover:scale-110 transition-transform">
                   {item.icon}
@@ -158,7 +158,7 @@ export default function Product() {
             {sampleCards.map((card, i) => (
               <div
                 key={i}
-                className={`flex-shrink-0 snap-center w-56 sm:w-60 md:w-64 glass p-5 sm:p-6 md:p-8 rounded-[2rem] md:rounded-[3rem] transition-all duration-500 relative overflow-hidden ${
+                className={`flex-shrink-0 snap-center w-56 sm:w-60 md:w-64 glass p-5 sm:p-6 md:p-8 rounded-2xl md:rounded-2xl transition-colors duration-500 relative overflow-hidden ${
                   card.active
                     ? "sm:scale-105 md:scale-110 border-white/20 shadow-[0_0_40px_rgba(255,255,255,0.05)]"
                     : "opacity-70 sm:opacity-60 sm:scale-95"
@@ -246,7 +246,7 @@ export default function Product() {
             ].map((tool, i) => (
               <div
                 key={i}
-                className="glass p-4 sm:p-6 md:p-8 rounded-[1.5rem] md:rounded-[2rem] flex items-center justify-between gap-3 hover:bg-white/5 transition-all group relative overflow-hidden"
+                className="glass p-4 sm:p-6 md:p-8 rounded-xl md:rounded-2xl flex items-center justify-between gap-3 hover:bg-white/5 transition-colors group relative overflow-hidden"
               >
                 <div className="flex items-center gap-3 sm:gap-4 md:gap-6 min-w-0">
                   <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl glass flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
