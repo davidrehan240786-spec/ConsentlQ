@@ -1,76 +1,75 @@
-# Local Setup & Development — ConsentIQ
+# Setup & Deployment — ConsentIQ
+
+**Platform:** Windows PowerShell (local development)
+**As of:** 20 December 2026 (Commit `62cb10d`)
+
+---
 
 ## 1. Prerequisites
 
-- **OS:** Windows (verified on Windows local development environment)
-- **Node.js:** v22+ recommended (`@types/node` `^22.14.0` in `package.json`)
-- **npm:** Included with Node.js (`package-lock.json` is present)
-- **Git:** For version control
-- **Supabase Project & CLI (Optional for Live Mode):** Required to apply `supabase/migrations/001_initial_schema.sql` and deploy `supabase/functions/analyze-policy`.
+- Node.js (LTS recommended; tested locally with Vite `v6.4.6` / Vitest `v5.1.2`)
+- `npm`
+- Git
+- A Supabase project with `001_initial_schema.sql` applied and `GEMINI_API_KEY` set in Edge Function Secrets
 
 ---
 
-## 2. Environment Variables
-
-Inspect `.env.example` in the project root. **Never commit `.env` or real secrets.**
-
-| Variable | Where It Belongs | Purpose |
-|---|---|---|
-| `VITE_SUPABASE_URL` | Local `.env` & Vercel Environment Variables | Public Supabase project URL (`https://<project-ref>.supabase.co`) |
-| `VITE_SUPABASE_ANON_KEY` | Local `.env` & Vercel Environment Variables | Public Supabase anon/publishable key (safe in browser with RLS enabled) |
-| `GEMINI_API_KEY` | **Supabase Edge Function Secrets only** | Server-side Gemini API key for `analyze-policy`; never add to `.env` as `VITE_*` or to Vercel |
-
-If `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are omitted locally, ConsentIQ runs in **Demo Preview** mode.
-
----
-
-## 3. Installation & Startup
-
-Run from `C:\Hackathon1\ConsentIQ`:
+## 2. Local Setup (Windows PowerShell)
 
 ```powershell
 # 1. Install dependencies
 npm install
 
-# 2. Start development server (http://localhost:3000)
+# 2. Copy the environment template
+Copy-Item .env.example .env
+
+# 3. Populate .env with your own values (never commit .env):
+#    VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
+#    VITE_SUPABASE_ANON_KEY=<your-anon-key>
+
+# 4. Start the development server
 npm run dev
 ```
 
-### Supabase Provisioning (For Live Mode)
-
-1. Apply `supabase/migrations/001_initial_schema.sql` to your Supabase PostgreSQL database (via Supabase SQL Editor or `supabase db push`).
-2. In Supabase Auth settings, add `http://localhost:3000/reset-password` (and your production URL) to **Redirect URLs**.
-3. Set the Gemini secret and deploy the Edge Function:
-   ```powershell
-   supabase secrets set GEMINI_API_KEY=your_key_here
-   supabase functions deploy analyze-policy
-   ```
-
-### Available `package.json` Scripts
-
-| Script | Command | Notes |
-|---|---|---|
-| `dev` | `vite --port=3000 --host=0.0.0.0` | Starts Vite dev server on port 3000 |
-| `build` | `vite build` | Produces production bundle in `dist/` |
-| `preview` | `vite preview` | Previews the built `dist/` bundle locally |
-| `lint` | `tsc --noEmit` | Runs TypeScript type checking |
-| `test` | `vitest run` | Runs Vitest unit tests |
-| `clean` | `node -e "require('fs').rmSync('dist',{recursive:true,force:true})"` | Cross-platform removal of `dist/` |
+Default Vite dev server runs at `http://localhost:3000` (configured in `package.json`).
 
 ---
 
-## 4. Vercel Production Deployment
+## 3. Environment Variables
 
-ConsentIQ includes `vercel.json` (`rewrites: [{ source: "/(.*)", destination: "/index.html" }]`) so direct navigation and page refreshes on nested SPA routes (`/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`, `/reset-password`) resolve cleanly.
+| Variable | Where to Set | Security Rule |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | Local `.env` & Vercel Environment Variables | Public project URL |
+| `VITE_SUPABASE_ANON_KEY` | Local `.env` & Vercel Environment Variables | Public anon key (enforced by RLS) |
+| `GEMINI_API_KEY` | **Supabase Dashboard → Edge Functions → Secrets** | **Server-side only.** Never prefix with `VITE_` or place in `.env` / Git |
 
-1. **Push Latest Changes:** Review, commit, and push your local branch (`main`) to GitHub (`origin`).
-2. **Import Project in Vercel:** Connect the GitHub repository (`ConsentlQ`) in the Vercel Dashboard with the **Vite** framework preset:
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. **Configure Vercel Environment Variables** (Production & Preview):
-   - `VITE_SUPABASE_URL` — your Supabase project URL
-   - `VITE_SUPABASE_ANON_KEY` — your Supabase anon/publishable key
-   - *(Do **not** add `GEMINI_API_KEY` to Vercel; it belongs exclusively in Supabase Edge Function secrets.)*
-4. **Update Supabase Auth Redirect URLs:** After Vercel generates your deployment URL, open Supabase Dashboard → **Authentication → URL Configuration** and:
-   - Set **Site URL** to your Vercel deployment URL.
-   - Add `<your-vercel-url>/reset-password` to **Redirect URLs**.
+---
+
+## 4. Supabase Setup
+
+1. **Database Migration:** Apply `supabase/migrations/001_initial_schema.sql` via the Supabase SQL Editor (creates `profiles`, `policy_analyses`, `withdrawal_requests`, `withdrawal_audit_events`, indexes, RLS policies, triggers, and `update_withdrawal_status()`).
+2. **Edge Function (`analyze-policy`):**
+   - Because `npx -y supabase` resolves an incompatible package on `win32-x64`, deploy via **Supabase Dashboard → Edge Functions → `analyze-policy`** (paste `supabase/functions/analyze-policy/index.ts` and click **Deploy**), or use the official Windows CLI installed via Scoop.
+   - Keep **Enforce JWT Verification** enabled.
+   - Ensure `GEMINI_API_KEY` is configured in **Edge Functions → Secrets**.
+3. **Auth Redirect URLs:** In **Supabase Dashboard → Authentication → URL Configuration**, add both local (`http://localhost:3000/reset-password`) and your Vercel production URL (`https://<your-domain>/reset-password`).
+
+---
+
+## 5. Verification Commands
+
+```powershell
+npm run lint    # TypeScript check (tsc --noEmit)
+npm test        # Unit / SSR tests (vitest run)
+npm run build   # Production Vite bundle (dist/)
+npm run preview # Preview production build locally
+```
+
+---
+
+## 6. Vercel Deployment
+
+1. Import the GitHub repository into Vercel (`vercel.json` handles SPA rewrites for nested routes).
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables.
+3. Deploy and add the generated production `/reset-password` URL to Supabase Auth redirect URLs.
+4. Production deployment URL has **not** yet been confirmed in this repository.

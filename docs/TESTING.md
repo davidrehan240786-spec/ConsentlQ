@@ -1,38 +1,48 @@
 # Testing & Validation — ConsentIQ
 
-## 1. Current Testing Status
-
-- **Automated Unit Tests (`vitest`):** `IMPLEMENTED` (`npm test` → `vitest run`; 2 test files, 12/12 tests passing with mocked Supabase/Auth clients).
-- **TypeScript Type Checking (`npm run lint`):** `IMPLEMENTED` and passing.
+**As of:** 20 December 2026 (Commit `62cb10d`)
 
 ---
 
-## 2. Available Verification Commands
+## 1. Automated Verification Results (Latest Run)
 
-| Check | Command | Last Observed Result |
-|---|---|---|
-| TypeScript check | `npm run lint` (`tsc --noEmit`) | **PASS** (exit code 0, verified after Milestone 7 edits) |
-| Unit tests | `npm test` (`vitest run`) | **PASS** (2 files, 12/12 tests passing: `api.test.ts`, `protected-route.test.tsx`) |
-| Production build | `npm run build` (`vite build`) | **PASS** (exit code 0, verified after Milestone 7 route/chunk splitting) |
-| Dependency security audit | `npm audit` | **PARTIAL** (reduced 19 → 2: 0 critical, 0 high; 1 low `esbuild` dev-only, 1 moderate `qs` unused `express`) |
-| Supabase live connection & schema | `sb.from(...)` & `sb.rpc('update_withdrawal_status')` | **PARTIAL PASS** (all 4 tables `200 OK`; `anon` audit insert blocked `401`; `anon` RPC blocked `400`; cross-user auth tests `BLOCKED` by Auth `email rate limit exceeded`) |
-| Supabase Auth invalid login rejection | `sb.auth.signInWithPassword` (invalid creds) | **PASS** (`Invalid login credentials` returned) |
-| Supabase Auth signup / two-user RLS | Browser DevTools & two-user authenticated sessions | **BLOCKED** (Chrome DevTools MCP `DevToolsActivePort` ENOENT; two-user credentials kept private—requires manual browser login) |
-| Edge Function `analyze-policy` deployment & 401 guard | `POST https://eymrucdxwknfyxsekafw.supabase.co/functions/v1/analyze-policy` | **PASS** (deployed; unauthenticated `POST` returns **HTTP `401`**) |
-| Edge Function authenticated Text/TXT/PDF tests | `/policy-analysis` (live session) | **BLOCKED** (requires manual browser login; Chrome `DevToolsActivePort` not enabled) |
-| Vercel SPA routing & production deployment | `vercel.json` + Vercel Dashboard | **READY / BLOCKED ON MANUAL DEPLOY** (`vercel.json` rewrite & `vite build` verified; awaiting Git push, Vercel import, and live production URL smoke test) |
-| Manual UI smoke test | `npm run dev` → `http://localhost:3000` | `NOT VERIFIED` in this session |
+| Check | Command | Result | Details |
+| --- | --- | --- | --- |
+| TypeScript check | `npm run lint` (`tsc --noEmit`) | **PASS** | Exit code `0` |
+| Unit / SSR tests | `npm test` (`vitest run`) | **PASS** | `8` test files, `37/37` tests passed |
+| Production build | `npm run build` (`vite build`) | **PASS** | Exit code `0`, built in `9.93s` |
+| Static client security scan | `Select-String` on `src/` | **PASS** | `0` matches for `dangerouslySetInnerHTML`, `innerHTML`, `eval(`, `VITE_GEMINI`, `service_role`, `SUPABASE_SERVICE` |
+
+### Test Files (`37/37` passing)
+
+| Test File | Tests | Scope |
+| --- | --- | --- |
+| `src/lib/__tests__/api.test.ts` | 12 | Live vs. demo isolation, persistence error handling, `FunctionsHttpError` `context.json()` extraction, PDF `FormData` upload |
+| `src/lib/__tests__/withdrawal-utils.test.ts` | 9 | Response period clamping/persistence, countdown states, `Completed` non-overdue rule, letter templates, `mailto:` & `gmailComposeLink` encoding, `privacy`/`dpo`/`legal` email extraction, prefill builder |
+| `src/lib/__tests__/withdrawal-tracker-view.test.tsx` | 5 | Synthetic label, empty state, canonical `WD-...` ID, 3 tabs + single `Custom` response-period selector + `flex-nowrap` filter bar, `Completed` non-overdue, Risk-to-Action prefill |
+| `src/lib/__tests__/policy-analysis-view.test.tsx` | 3 | Empty state, dynamic result tabs + **Screening Complete** + **Re-analyze**, **Create Withdrawal Request** on `High`-severity risks |
+| `src/lib/__tests__/protected-route.test.tsx` | 3 | Unauthenticated redirect to `/login` and authenticated rendering |
+| `src/lib/__tests__/auth-split-page.test.tsx` | 2 | Shared split-screen `/login` and `/signup` rendering |
+| `src/lib/__tests__/dashboard-overview.test.tsx` | 2 | **Recent Policy Screenings** empty state, newest-first top-5 ordering, findings/severity, omission of removed `Consent Activity Overview` chart |
+| `src/lib/__tests__/auth-context.test.tsx` | 1 | Auth context initialization |
 
 ---
 
-## 3. Recommended Testing Strategy (Future)
+## 2. Outstanding Manual & Live Verification
 
-When adding tests, prioritize:
-1. **API Client & Fallback Tests (`src/lib/api.ts`):** Verify `analyzePolicy`, `listWithdrawals`, `createWithdrawal`, `updateWithdrawalStatus`, and `checkApiHealth` handle both live JSON responses and demo fallback cleanly.
-2. **Auth & Route Guard Tests (`src/lib/auth-context.tsx`, `src/components/ProtectedRoute.tsx`):** Verify unauthenticated redirects to `/login`, session restoration, and sign-out cleanup.
-3. **Component & Workflow Tests:** Verify `.pdf`/`.txt` 10 MB file validation in `PolicyAnalysisView.tsx` and status transitions + append-only `auditHistory` in `WithdrawalTrackerView.tsx`.
-4. **Supabase Integration & RLS Tests:** Once connected to a live Supabase project, test `001_initial_schema.sql` RLS isolation, `update_withdrawal_status` RPC transitions, Auth flows, and the `analyze-policy` Edge Function:
-   - **TC-401 (Unauthenticated):** `POST /functions/v1/analyze-policy` without `Authorization: Bearer <jwt>` returns `401`.
-   - **TC-Text (`application/json`):** Submit `SAMPLE_PRIVACY_POLICY` → `200` with `dataMode: "live"` and persisted row in `policy_analyses`.
-   - **TC-TXT (`multipart/form-data`):** Upload `.txt` policy (< 10 MB) → `200` with `dataMode: "live"`.
-   - **TC-PDF (`multipart/form-data`):** Upload `.pdf` policy (< 10 MB) → `200` with `dataMode: "live"` via Gemini `inlineData`.
+| Area | Status | Reason / Next Step |
+| --- | --- | --- |
+| Live Chrome browser audit (`1440×900`, `768×1024`, `390×844`) | **BLOCKED** | Chrome remote debugging not enabled (`ENOENT: DevToolsActivePort`). Enable at `chrome://inspect/#remote-debugging` and re-run. |
+| Two-user live Supabase RLS isolation | **OUTSTANDING** | Requires two separate authenticated browser/API sessions verifying cross-user reads/writes are blocked across all 4 tables and direct audit mutations fail. |
+| `analyze-policy` live 176.4 KB PDF upload | **OUTSTANDING** | Redeploy updated `supabase/functions/analyze-policy/index.ts` in Supabase Dashboard, then upload a real PDF while signed in. |
+| Password reset email flow (`/forgot-password` → `/reset-password`) | **NOT VERIFIED** | Requires live email delivery + Supabase Auth redirect URL confirmation. |
+| Interactive Withdrawal Tracker flows | **NOT VERIFIED** | Live click-through of sticky column scrolling, tab switching, `Custom` response period input, Gmail compose tab launch, and **Confirm Email Sent** RPC append. |
+| Vercel production deployment smoke test | **OUTSTANDING** | Production URL not yet confirmed. |
+
+---
+
+## 3. Known Non-Blocking Warnings
+
+- `vite build` prints an esbuild warning for `[file:line]` / `[file:lines]` utility classes (`"file" is not a known CSS property`). Non-fatal.
+- `dashboard-overview.test.tsx` prints Recharts `width(-1) height(-1)` warnings under SSR `renderToStaticMarkup`.
+- `withdrawal-tracker-view.test.tsx` prints Node's `ExperimentalWarning: localStorage is not available` outside a browser runtime.

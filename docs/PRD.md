@@ -1,83 +1,132 @@
 # Product Requirements Document (PRD) — ConsentIQ
 
-## 1. Product Identity & Overview
-
-- **Product Name:** ConsentIQ
-- **Category:** AI-Powered Consent Intelligence Platform
-- **Tagline:** *Understand Consent. Identify Risks. Maintain Evidence.*
-- **Mission:** Help businesses, privacy reviewers, and compliance teams simplify complex privacy policies, identify transparency gaps, and maintain traceable consent withdrawal and data deletion records.
-- **Disclaimer:** AI analysis findings displayed in ConsentIQ are informational screening observations intended to assist internal review—they do **not** constitute legal advice or formal compliance determinations (`AI_SCREENING_DISCLAIMER` in `src/lib/mock-data.ts`).
+**Version:** 2.0
+**Date:** 20 December 2026
+**Latest Confirmed Commit:** `62cb10d`
+**Status:** Active (Core MVP implemented; live browser & two-user RLS verification pending)
 
 ---
 
-## 2. Target Users
+## 1. Executive Summary
 
-Based on `src/components/dashboard/SettingsAboutView.tsx` and the application workflows:
+ConsentIQ is a privacy operations platform that helps businesses translate dense privacy policies into structured plain-language summaries, screen for transparency risks, and manage consent withdrawal and data deletion requests with an append-only audit trail.
 
-1. **Business Administrators** — Need a high-level overview of policy screenings, active withdrawal/deletion requests, and completion metrics.
-2. **Privacy Reviewers** — Analyze privacy policy text or PDFs to translate legal clauses into plain language and review missing disclosures.
-3. **Compliance Teams** — Track `Consent Withdrawal` and `Data Deletion` requests through controlled lifecycle stages with an immutable audit trail.
+Built with React 19, TypeScript, Vite, Tailwind CSS v4, Supabase (Auth, PostgreSQL with RLS, Edge Functions), and Google Gemini, ConsentIQ connects policy findings directly to actionable withdrawal workflows via **Risk-to-Action Quick Launch**, formal letter generation, Gmail compose handoff, and configurable response deadline tracking.
 
----
-
-## 3. Core User Journeys
-
-### Journey 1: Landing & Exploration (`/` -> `/dashboard` or `/policy-analysis`)
-- **Status:** `IMPLEMENTED`
-- User lands on `/` (`Hero`, `About`, `Stats`, `Features`, `Product`, `Testimonials`, `Blog`, `FAQ`, `Footer`).
-- User clicks **Analyse Privacy Policy**, **Analyse Policy**, or **Open Dashboard** in `Navbar` or `Hero`.
-- `ProtectedRoute` checks authentication state (`AuthContext`) and redirects unauthenticated users to `/login`.
-
-### Journey 2: Sign In / Workspace Entry (`/login`, `/register`, `/forgot-password`)
-- **Status:** `PARTIALLY IMPLEMENTED`
-- On `/login`, submitting the form currently invokes `bypassLogin(email)` (`src/components/ui/modern-stunning-sign-in.tsx`), storing a temporary preview user in `sessionStorage` so users can enter the workspace while backend auth endpoints are not yet connected.
-- `/register` (`SignUpPage`) and `/forgot-password` (`ForgotPassword`) call `/api/auth/register` and `/api/auth/forgot-password` via `AuthContext`, returning an error when the backend is unavailable.
-
-### Journey 3: Policy Analysis (`/policy-analysis`)
-- **Status:** `PARTIALLY IMPLEMENTED`
-- User pastes privacy policy text, clicks **Load Sample** (`SAMPLE_PRIVACY_POLICY`), or attaches a `.pdf` / `.txt` file (max 10 MB).
-- Clicking analyze calls `analyzePolicy()` (`POST /api/analyze`).
-- If the backend is unreachable, ConsentIQ displays a clearly labeled **Demo Preview** (`buildDemoPolicyAnalysis()`) with a notice explaining it is illustrative rather than genuine AI output.
-- User inspects the summary, clause-by-clause breakdown, severity-filtered risks (`High`, `Medium`, `Low`, `Informational`), and missing policy information.
-
-### Journey 4: Consent Withdrawal & Deletion Tracking (`/withdrawal-tracker`)
-- **Status:** `PARTIALLY IMPLEMENTED`
-- User creates a new `Consent Withdrawal` or `Data Deletion` request with a synthetic/demo Reference ID and optional description.
-- User filters/searches existing requests, selects a record, updates its status (`Submitted`, `Under Review`, `Processing`, `Completed`) with an optional note, and inspects the chronological `auditHistory`.
-- Currently backed by an in-memory `demoWithdrawalsStore` when `/api/withdrawals` is unreachable.
-
-### Journey 5: System Status & Preferences (`/settings`)
-- **Status:** `PARTIALLY IMPLEMENTED`
-- User checks backend connectivity via **Check /api/health** (`GET /api/health`), views the 6 prepared API contracts, toggles session-only workspace preferences (`Show Demo Labels`, `Display Source Clauses`), views active user session details, and signs out.
+> **Disclaimer:** ConsentIQ screening findings are informational observations intended to support internal review. They do not constitute legal advice or formal compliance determinations.
 
 ---
 
-## 4. Functional Requirements & Status
+## 2. Problem Statement
 
-| ID | Requirement | Status | Notes |
-|---|---|---|---|
-| FR-1 | Public marketing & informational landing page | `IMPLEMENTED` | 8 sections in `src/App.tsx` |
-| FR-2 | Protected workspace routes (`/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`) | `IMPLEMENTED` | Guarded by `ProtectedRoute` |
-| FR-3 | Real backend authentication (`/api/auth/*`) | `PARTIALLY IMPLEMENTED` | Frontend client ready; `/login` uses `bypassLogin` |
-| FR-4 | Policy text & `.pdf`/`.txt` upload analysis (`POST /api/analyze`) | `PARTIALLY IMPLEMENTED` | UI + demo fallback implemented; backend AI endpoint missing |
-| FR-5 | Structured output: summary, clauses, risks, missing info | `IMPLEMENTED` (Types/UI) | Defined in `src/lib/consent-types.ts` |
-| FR-6 | Withdrawal & deletion CRUD + append-only audit trail | `PARTIALLY IMPLEMENTED` | UI + in-memory demo store; backend DB missing |
-| FR-7 | Backend health probe (`GET /api/health`) & Demo/Live badge | `IMPLEMENTED` | Surfaces `Demo Preview` vs `API Connected` |
-| FR-8 | Persistent workspace preferences | `PLANNED` | Currently session-only React state in `SettingsAboutView.tsx` |
+1. **Opaque privacy policies:** Legal wording obscures data categories, processing purposes, third-party sharing, and retention limits.
+2. **Disconnected remediation:** Identifying a high-risk clause rarely translates into a concrete, trackable consent withdrawal or deletion request.
+3. **Weak auditability:** Ad-hoc email threads lose lifecycle history, recipient confirmations, and expected response deadlines.
 
 ---
 
-## 5. Non-Functional Requirements
+## 3. Vision & Objectives
 
-- **Transparency & Honesty:** Demo/illustrative data must always be clearly distinguished from live API/AI results via `Demo Preview` badges and notices.
-- **Responsive Design:** Full usability across mobile, tablet, and desktop, including `100dvh` layouts, mobile bottom navigation, and `env(safe-area-inset-bottom)` padding.
-- **Security:** API keys (e.g., `GEMINI_API_KEY`) and database credentials must remain strictly server-side; never exposed in Vite client bundles (`VITE_*`).
-- **Type Safety:** Zero TypeScript errors under `npm run lint` (`tsc --noEmit`).
+- Simplify privacy policy review into structured, scannable views (**Summary**, **Clauses**, **Risks**, **Missing Info**).
+- Connect `High`-severity risk findings directly to prefilled withdrawal/deletion requests without fabricating contact data or auto-submitting.
+- Maintain traceable, append-only lifecycle evidence for every withdrawal/deletion request.
+- Provide a quiet, high-contrast `#000000` dark glassmorphic B2B workspace that works across desktop, tablet, and mobile.
 
 ---
 
-## 6. Success Criteria
+## 4. Target Personas
 
-1. Users can navigate all four workspace views (`/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`) seamlessly on desktop and mobile.
-2. Live backend endpoints (`/api/health`, `/api/analyze`, `/api/withdrawals`, `/api/auth/*`) can be connected without changing frontend types or UI contracts.
-3. All demo states remain clearly labeled until live backend persistence and AI processing are verified.
+1. **Business Administrators:** Monitor overall workspace metrics, recent policy screenings, and open vs. completed withdrawal requests on `/dashboard`.
+2. **Privacy Reviewers:** Upload PDF/TXT or paste policy text on `/policy-analysis`, filter findings by severity, and launch withdrawal requests from `High`-severity risks.
+3. **Compliance / Ops Teams:** Manage `Consent Withdrawal` and `Data Deletion` requests on `/withdrawal-tracker`, configure response windows, generate formal letters, initiate Gmail handoff, confirm sends, and inspect append-only audit trails.
+
+---
+
+## 5. Functional Requirements & Implementation Status
+
+| ID | Requirement | Status |
+| --- | --- | --- |
+| FR-01 | Public marketing site (`/`) with Navbar, Hero, About, Stats, Features, Product, Testimonials, Blog, FAQ, CTA, Footer | `IMPLEMENTED` (unslop-refined; live browser check pending) |
+| FR-02 | Unified split-screen `/login` & `/signup` authentication + `/forgot-password` & `/reset-password` | `IMPLEMENTED` (Supabase Auth; live email reset flow not re-verified) |
+| FR-03 | Protected workspace routes (`/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`) | `IMPLEMENTED` (tested in `protected-route.test.tsx`) |
+| FR-04 | Policy analysis accepting pasted text, `.txt`, and `.pdf` uploads (max 10 MB, 250,000 chars) | `IMPLEMENTED` (Edge Function uses Gemini REST API; live 176.4 KB PDF re-test pending redeploy) |
+| FR-05 | Result tabs: **Summary**, **Clauses**, **Risks** (severity filterable), **Missing Info** + **Re-analyze / New Policy** | `IMPLEMENTED` (tested in `policy-analysis-view.test.tsx`) |
+| FR-06 | **Risk-to-Action Quick Launch:** extract emails (`privacy`, `dpo`, `legal`, else first valid), prefill Withdrawal Tracker from `High`-severity risks, never auto-submit | `IMPLEMENTED` (tested in `withdrawal-utils.test.ts`, `policy-analysis-view.test.tsx`, `withdrawal-tracker-view.test.tsx`) |
+| FR-07 | **Withdrawal Tracker** sticky two-column layout, unbroken horizontal status filter bar, and 3 compact **Request Record** tabs (**Details & Status**, **Request Letter**, **Audit History**) | `IMPLEMENTED` (tested in `withdrawal-tracker-view.test.tsx`; browser visual check pending) |
+| FR-08 | **Configurable Response Period** (`1–365` days; presets `15/30/45/60/90` + `Custom`), countdown badges (`Due in X days`, `Due today`, `Overdue by X days`, `Completed`), excluding `Completed` from overdue | `IMPLEMENTED` (persisted in `localStorage`; organizational tracking setting, not legal deadline) |
+| FR-09 | **Formal Withdrawal Letter Generator** (`Consent Withdrawal` / `Data Deletion`), natural-height preview, **Copy Letter**, **Send via Email** (Gmail compose URL), distinct **Email Handoff Initiated** vs. **User-Confirmed Email Sent** audit workflow | `IMPLEMENTED` (tested in `withdrawal-utils.test.ts`; live browser click-through pending) |
+| FR-10 | **Dashboard** KPIs, **Recent Policy Screenings** table (latest 5 persisted analyses, newest-first, clickable to open), Risk Distribution bar chart, Policy Analysis Summary donut | `IMPLEMENTED` (tested in `dashboard-overview.test.tsx`) |
+| FR-11 | **Settings / About** with account info, Sign Out, basic preferences, and configurable response period default | `IMPLEMENTED` |
+| FR-12 | Server-side email delivery (SMTP/Resend) | `PLANNED` (not implemented; Gmail compose handoff used instead) |
+| FR-13 | Team multi-user workspace sharing / RBAC | `PLANNED` (not implemented; single-user RLS isolation only) |
+| FR-14 | Exportable PDF/CSV compliance reports | `PLANNED` (not implemented) |
+
+---
+
+## 6. Non-Functional Requirements
+
+- **Security:** `GEMINI_API_KEY` stored exclusively in Supabase Edge Function Secrets. RLS enforced on all 4 PostgreSQL tables. Clients cannot mutate `withdrawal_audit_events` directly; status transitions go through `public.update_withdrawal_status()`.
+- **Accessibility:** Associated `<Label htmlFor>` / `id` pairs, `aria-label` on icon-only/search/note inputs, `role="tablist"` / `role="tab"` / `aria-selected`, keyboard-operable table rows (`tabIndex={0}` + Enter/Space), visible focus indicators.
+- **Responsiveness:** Desktop, tablet, and mobile layouts (`100dvh`, mobile bottom nav, `env(safe-area-inset-bottom)` safe-area padding, `flex-nowrap overflow-x-auto` filter bar).
+- **Reliability:** Graceful empty/error states; live mode never silently replaces failed Supabase or Edge Function calls with fabricated mock data.
+- **Type Safety:** Zero TypeScript errors (`npm run lint` → `tsc --noEmit`).
+
+---
+
+## 7. Complete Feature Specifications
+
+### 7.1 Withdrawal Communication & Deadline Tracking (v2.1 Amendment)
+- **Letter Templates:** Distinct formal templates for `Consent Withdrawal` and `Data Deletion` containing company name, user name/email, reference ID, canonical tracking ID (`WD-...`), request description, and current date.
+- **Email Handoff:** Opens `https://mail.google.com/mail/?view=cm&fs=1&to=...&su=...&body=...` via `window.open(url, "_blank", "noopener,noreferrer")`.
+- **Audit Distinction:** Opening Gmail triggers **Email Handoff Initiated** (never claims delivery and does **not** append a sent-email audit event). Only clicking **Confirm Email Sent** appends a confirmation note with the recipient email to audit history via `update_withdrawal_status()` (for non-`Completed` requests).
+- **Deadline Limitation:** Displayed clearly in both Settings and Withdrawal Tracker — *"The response period is an organizational tracking setting, not an automatic statement of a legally applicable deadline. Actual deadlines vary by jurisdiction and request type."*
+
+### 7.2 Risk-to-Action Quick Launch
+- Scans pasted text, `.txt` upload content, and returned structured findings (`summary`, `clauses`, `risks`, `missingInformation`).
+- Prioritizes email addresses containing `privacy`, `dpo`, or `legal`; otherwise falls back to the first valid email; returns `null` when absent.
+- `High`-severity risk cards expose **Create Withdrawal Request**, prefilling `requestType` (`Data Deletion` if deletion/erasure/retention/purge/remove keywords appear, else `Consent Withdrawal`), `description`, and detected `recipientEmail`.
+
+---
+
+## 8. Acceptance Criteria (Current State)
+
+- [x] Formal letters generated from actual request data (`withdrawal-utils.test.ts`).
+- [x] Editable recipient email and **Copy Letter** fallback.
+- [x] Gmail compose URL encoding and handoff banner separated from **Confirm Email Sent**.
+- [x] Configurable `1–365`-day response period (`15/30/45/60/90` + `Custom`).
+- [x] Accurate countdown states; `Completed` never marked overdue.
+- [x] `High`-severity risks launch prefilled Withdrawal Tracker form without auto-submitting.
+- [x] **Recent Policy Screenings** table replaces sparse time-series chart.
+- [x] `npm run lint`, `npm test` (`37/37`), and `npm run build` pass.
+- [ ] Live Chrome visual/responsive audit across `1440×900`, `768×1024`, `390×844` (blocked by Chrome `DevToolsActivePort`).
+- [ ] Two-user live Supabase RLS isolation test executed end-to-end.
+- [ ] Redeployed `analyze-policy` Edge Function verified live against the 176.4 KB PDF.
+
+---
+
+## 9. Technical Architecture & Security Model
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md), [DATABASE.md](./DATABASE.md), [API.md](./API.md), and [AUTH.md](./AUTH.md).
+
+---
+
+## 10. Testing Strategy & Success Metrics
+
+See [TESTING.md](./TESTING.md). Key quality gates: zero TypeScript errors, 100% passing unit tests, clean production bundle, zero exposed client secrets, verified RLS cross-user isolation, and verified live PDF analysis.
+
+---
+
+## 11. Risks & Limitations
+
+- **Client-side PDF extraction:** PDFs are sent directly to the Edge Function as `inline_data`; email extraction for PDFs inspects the returned structured analysis fields rather than raw PDF text.
+- **Browser preference storage:** Response period default (`consentiq_response_period_days`) is stored in `localStorage`, not synced to Supabase `profiles`.
+- **Completed request immutability:** `update_withdrawal_status()` rejects new events on `Completed` records by design; late email confirmations are reflected in local UI state only.
+
+---
+
+## 12. Future Roadmap
+
+1. Complete live Chrome browser audit & two-user Supabase RLS verification.
+2. Redeploy and smoke-test `analyze-policy` against real PDF/TXT documents.
+3. Confirm Vercel production deployment URL and Auth redirect URLs.
+4. Optional future enhancements: server-synced user preferences, CSV/PDF evidence export, and optional transactional email delivery.

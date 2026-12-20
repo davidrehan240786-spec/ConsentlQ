@@ -1,31 +1,22 @@
-# MCP Configuration — ConsentIQ
+# MCP Servers — ConsentIQ
 
-## 1. Configured MCP Servers (`.agents/mcp_config.json`)
-
-| Server Key | Command | Args | Status |
-|---|---|---|---|
-| `gsd` | `npx` | `-y`, `-p`, `@opengsd/gsd-core`, `gsd-mcp-server` | `CONFIGURED` (in `.agents/mcp_config.json`; runtime execution `NOT VERIFIED` in this session) |
-
-### Raw Configuration Reference (`.agents/mcp_config.json`)
-```json
-{
-  "mcpServers": {
-    "gsd": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "-p",
-        "@opengsd/gsd-core",
-        "gsd-mcp-server"
-      ]
-    }
-  }
-}
-```
+**As of:** 20 December 2026
 
 ---
 
-## 2. Notes
+## 1. Repository Configuration
 
-- No other MCP servers (database, browser, GitHub, etc.) are configured in `.agents/mcp_config.json`.
-- `.agents/settings.json` includes a `BeforeTool` matcher referencing `mcp__lean-ctx__*` alongside `Bash`, `Edit`, `Write`, and `MultiEdit` for `gsd-workflow-guard.js`, though `lean-ctx` is not declared in `.agents/mcp_config.json`.
+ConsentIQ itself does **not** ship or require an application-level MCP server in production. Runtime features depend solely on Supabase (Auth, PostgreSQL, Edge Functions), Google Gemini (`v1beta` REST API), and the browser's Gmail compose URL handoff.
+
+---
+
+## 2. Development-Time Tooling Status
+
+| Tool / MCP | Purpose | Status in This Environment |
+| --- | --- | --- |
+| **Chrome DevTools MCP** (`browser` subagent) | Live browser E2E, visual, and responsive auditing | `BLOCKED` — requires Chrome remote debugging (`chrome://inspect/#remote-debugging`) to create `DevToolsActivePort` |
+| **GSD Core** (`.agents/gsd-core/`, `.agents/skills/gsd-*`) | Structured planning, debugging, and verification workflows | Installed in `.agents/` |
+| **Unslop** (`.agents/skills/unslop/SKILL.md`) | UI craft and anti-slop refinement guidelines | Installed in `.agents/` |
+| **GRAVITAS** (`.agents/skills/gravitas/SKILL.md`) | Task contracts, allowed write scope, evidence-backed verification | Installed in `.agents/` |
+
+No Supabase MCP server is assumed or required by this repository. All database schema changes live in `supabase/migrations/001_initial_schema.sql`.

@@ -1,78 +1,68 @@
 # Design System — ConsentIQ
 
-ConsentIQ uses a **dark, black, glassmorphic** visual identity built with **Tailwind CSS v4** (`@tailwindcss/vite`) and custom theme tokens defined in `src/index.css`.
+**Last Updated:** 20 December 2026 (post site-wide `/unslop` refinement)
 
 ---
 
-## 1. Visual Direction & Principles
+## 1. Visual Direction
 
-- **Core Aesthetic:** Pure black canvas (`#000000`), subtle translucent glass cards (`rgba(255, 255, 255, 0.03)`), and hairline borders (`rgba(255, 255, 255, 0.08)`).
-- **Quiet Chrome:** Primary navigation, cards, and typography rely on neutral blacks, whites, and grays (`#949494`, `#525252`), reserving color strictly for semantic status and severity indicators.
-- **Restraint:** Avoid generic AI-generated UI tells, excessive neon glows, decorative emoji labels, or multi-hue surface gradients. Preserve existing layouts, typography, spacing, and animations.
-
----
-
-## 2. Color Tokens (`src/index.css`)
-
-### Surface & Brand Tokens
-| Token | Value | Usage |
-|---|---|---|
-| `--color-brand-bg-top` / `--color-background` | `#000000` | Primary page background |
-| `--color-brand-card` | `rgba(255, 255, 255, 0.03)` | `.glass` card surface |
-| `--color-brand-border` | `rgba(255, 255, 255, 0.08)` | `.glass` hairline border |
-| `--color-secondary` / `--color-muted` | `#171717` | Secondary/muted surfaces |
-| `--color-border` / `--color-input` | `#262626` | Standard UI borders and inputs |
-
-### Text Tokens
-| Token | Value | Usage |
-|---|---|---|
-| `--color-foreground` | `#ffffff` | Primary headings and body text |
-| `--color-brand-text-secondary` | `#949494` | `.text-secondary` descriptions and labels |
-| `--color-muted-foreground` | `#737373` | Muted helper text |
-| `--color-brand-text-muted` | `#525252` | `.text-muted` subtle metadata |
-
-### Semantic & Severity Colors
-| Semantic Role | Tailwind Classes Used | Hex (Charts) |
-|---|---|---|
-| **High Risk / Error** | `bg-red-500/15 text-red-400 border-red-500/25` | `#ef4444` |
-| **Medium Risk / Under Review / Demo** | `bg-amber-500/15 text-amber-300 border-amber-500/25` | `#f59e0b` |
-| **Low Risk / Processing / Info** | `bg-blue-500/15 text-blue-400 border-blue-500/25` | `#3b82f6` |
-| **Completed / API Connected** | `bg-emerald-500/15 text-emerald-400 border-emerald-500/20` | `#34d399` |
-| **Informational / Submitted** | `bg-white/10 text-zinc-300 border-white/15` | `#71717a` |
+- **Character:** Exact, quiet, operational B2B privacy workspace.
+- **Foundation:** Pure black `#000000` canvas with subtle graphite glassmorphic surfaces (`bg-brand-card` + `backdrop-blur-md` + hairline borders).
+- **Accent:** Restrained blue (`text-blue-400` / `bg-blue-400`) and crisp white primary actions (`bg-white text-black hover:bg-zinc-200`).
+- **Semantic Colors:** Reserved strictly for risk severities, request statuses, and deadline states:
+  - `High` / `Overdue` / Error: muted red (`red-500/15`, `text-red-400` / `text-red-300`, `border-red-500/25`)
+  - `Medium` / `Under Review` / `Due today` / `Pending`: muted amber (`amber-500/15`, `text-amber-300`, `border-amber-500/25`)
+  - `Low` / `Processing`: muted blue (`blue-500/15`, `text-blue-400`, `border-blue-500/25`)
+  - `Completed` / Success / Connected: muted emerald (`emerald-500/15`, `text-emerald-400`, `border-emerald-500/25`)
+  - `Informational` / Neutral: zinc/white hairlines (`white/10`, `text-zinc-300`)
 
 ---
 
-## 3. Typography
+## 2. Core Tokens (`src/index.css`)
 
-- **Font Family:** `"Inter", ui-sans-serif, system-ui, sans-serif` (loaded from Google Fonts in `src/index.css`).
-- **Weights:** `300` through `900` available; headings commonly use `font-bold` / `font-black` with `tracking-tight`, and micro-labels use `text-[10px]`–`text-xs` with `uppercase tracking-wider` or `tracking-widest`.
-- **Rendering:** `antialiased` with `selection:bg-white/20` (or `selection:bg-white selection:text-black` in `App.tsx`).
+```css
+--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+--color-brand-bg-top: #000000;
+--color-brand-bg-bottom: #000000;
+--color-brand-card: rgba(255, 255, 255, 0.03);
+--color-brand-border: rgba(255, 255, 255, 0.08);
+--color-brand-text-secondary: #949494;
+--color-brand-text-muted: #525252;
+```
+
+Utility classes:
+- `.glass` — `bg-brand-card backdrop-blur-md border border-brand-border`
+- `.text-secondary` — `text-brand-text-secondary`
+- `.text-muted` — `text-brand-text-muted`
+- `.no-scrollbar` — hides scrollbars cleanly for horizontal filter bars
 
 ---
 
-## 4. Key Utilities & Animations (`src/index.css`)
+## 3. Shape, Typography & Motion Rules
 
-- **`.glass`**: `bg-brand-card backdrop-blur-md border border-brand-border`
-- **`.glow-orb`**: Subtle radial blur (`rgba(99, 102, 241, 0.15)` to transparent, `blur(100px)`).
-- **`.no-scrollbar` / `.hide-scrollbar`**: Hides scrollbars across browsers.
-- **`.animate-float`**: 6s vertical float (`-10px`).
-- **`.animate-dash-line`**: 2s dashed stroke animation.
-- **`.animate-on-scroll` / `.show`**: IntersectionObserver-driven fade + `translateY(20px)` reveal (`src/lib/useScrollReveal.ts`).
-- **WebGL Orb (`src/components/ui/Orb.tsx`)**: Powered by `ogl`, rendered behind the `Hero` section.
+Following the site-wide `/unslop` pass:
+- **Radii:** Cards/panels `rounded-2xl` (16px) or `rounded-xl` (12px); inner blocks and controls `rounded-xl` / `rounded-lg` (8–12px). Avoid oversized `rounded-[2.5rem]` / `rounded-[3rem]` shells.
+- **Weights:** Primarily `font-medium` and `font-semibold` (avoid heavy `font-black` headings/KPIs). Use `tabular-nums` for counts, dates, and monospace IDs (`WD-2026-...`, `CW-2026-...`).
+- **Elevation & Chrome:** Depth comes from surface steps and hairline borders (`border-white/[0.08]` / `border-white/10`), not colored glows, blurred background blobs, or drop shadows.
+- **Motion:** Avoid looping `animate-pulse` / `animate-float` on content cards, hover lift/scale bounces, and catch-all `transition-all`. Use targeted `transition-colors` / `transition-[width]`.
 
 ---
 
-## 5. Layout, Navigation & Responsive Behavior
+## 4. Layout & Responsive Behavior
 
-### Public Landing Page (`/`)
-- Fixed top `Navbar` (`h-16 sm:h-20`), transitioning from transparent to `bg-black/80 backdrop-blur-md border-b border-white/5` after `window.scrollY > 100`.
-- Mobile hamburger menu overlay (`md:hidden`) locks `document.body.style.overflow = "hidden"` and supports `Escape` key dismissal.
-- Container max width: `1200px` on landing sections, `1280px` (`--max-w-container`) token, `max-w-7xl` inside Dashboard content.
+- **Workspace Shell (`src/components/Dashboard.tsx`):**
+  - Desktop (`lg+`): Collapsible sticky sidebar (`w-72` / `w-24`), sticky top header, fluid content capped at `max-w-7xl`.
+  - Mobile (`< lg`): Fixed bottom navigation bar (`grid-cols-4`) with `env(safe-area-inset-bottom)` safe-area padding and `100dvh` viewport height.
+- **Withdrawal Tracker (`WithdrawalTrackerView.tsx`):**
+  - Desktop (`xl+`): Two-column `xl:grid-cols-12` layout with `xl:sticky xl:top-6 xl:self-start` left request list (`xl:col-span-7`) and 3-tab right **Request Record** panel (`xl:col-span-5`).
+  - Narrow / Mobile: Single-column stack with mobile card list, `flex-nowrap overflow-x-auto` status filters, and natural-height letter preview.
+- **Icons:** `lucide-react` (and `@hugeicons/react` where already used). No emoji labels in UI chrome.
 
-### Dashboard Shell (`src/components/Dashboard.tsx`)
-- **Desktop Sidebar (`lg:flex`):** Sticky `h-[100dvh]`, collapsible between `w-72` and `w-24`, housing the 4 primary navigation items (`Dashboard`, `Policy Analysis`, `Withdrawal Tracker`, `Settings / About`), `Back to Home`, and `Sign Out`.
-- **Mobile Bottom Navigation (`lg:hidden`):** Fixed bottom 4-column grid (`grid-cols-4`) with `min-h-[48px]` touch targets and safe-area bottom padding: `pb-[max(0.5rem,env(safe-area-inset-bottom))]`.
-- **Content Safe-Area Spacing:** Main content container applies `pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10` so mobile content is never obscured by the bottom bar.
-- **Sticky Top Header:** Displays active section title, tagline (`ConsentIQ • Understand Consent. Identify Risks. Maintain Evidence.`), and the status badge button:
-  - **Demo Preview** (`bg-amber-500/10 text-amber-300 border-amber-500/20`) when `health?.mode !== "live"` — clicking it navigates to `Settings / About`.
-  - **API Connected** (`bg-emerald-500/10 text-emerald-400 border-emerald-500/20`) when `health?.mode === "live"`.
+---
+
+## 5. Accessibility Conventions
+
+- Every form input/select/textarea has either a `<Label htmlFor>` matching its `id` or a descriptive `aria-label`.
+- Interactive tab bars use `role="tablist"`, `role="tab"`, and `aria-selected`.
+- Clickable table rows (`DashboardOverview.tsx`, `WithdrawalTrackerView.tsx`) support `tabIndex={0}`, `Enter`/`Space` key activation, and visible focus backgrounds (`focus:bg-white/[0.06]`).
+- Note: Live contrast ratio verification and interactive Tab-order walkthrough in Chrome are pending remote debugging setup (see [TESTING.md](./TESTING.md)).

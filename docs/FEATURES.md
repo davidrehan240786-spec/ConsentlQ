@@ -1,83 +1,91 @@
-# Features Inventory — ConsentIQ
+# Feature Inventory — ConsentIQ
 
-This document catalogs every feature present in the codebase and its verified implementation status.
+**As of:** 20 December 2026 (Commit `62cb10d`)
 
----
-
-## Status Legend
-
-- **IMPLEMENTED:** Fully functional in the current codebase.
-- **PARTIALLY IMPLEMENTED:** Frontend UI, types, and demo/fallback behavior are implemented; backend API/persistence/AI execution is not yet connected.
-- **PLANNED:** Referenced in UI/comments/contracts as future work, not yet built.
+Status legend:
+- `IMPLEMENTED` — Present in source code and covered by `tsc --noEmit` / unit tests / build.
+- `IMPLEMENTED (NOT BROWSER-VERIFIED)` — Implemented and built, pending live Chrome interactive verification.
+- `PLANNED` — Not yet implemented.
 
 ---
 
-## 1. Public Landing Page (`/`)
+## 1. Public Marketing Site (`/`)
 
-| Feature | Location | Status |
-|---|---|---|
-| Responsive `Navbar` with scroll blur & mobile drawer | `src/components/Navbar.tsx` | `IMPLEMENTED` |
-| `Hero` with WebGL `Orb`, floating preview cards, CTAs | `src/components/Hero.tsx` | `IMPLEMENTED` |
-| `About`, `Stats`, `Features`, `Product` walkthrough | `src/components/About.tsx`, `Stats.tsx`, `Features.tsx`, `Product.tsx` | `IMPLEMENTED` |
-| `Testimonials` (scenarios), `Blog` (guides), `FAQ`, `Footer` | `src/components/Testimonials.tsx`, `Blog.tsx`, `FAQ.tsx`, `Footer.tsx` | `IMPLEMENTED` |
-| Scroll-reveal intersection animations | `src/lib/useScrollReveal.ts` | `IMPLEMENTED` |
-
----
-
-## 2. Authentication & Session Workspace Entry
-
-| Feature | Location | Status | Notes |
-|---|---|---|---|
-| Protected route wrapper | `src/components/ProtectedRoute.tsx` | `IMPLEMENTED` | Redirects unauthenticated users to `/login` |
-| Session check (`GET /api/auth/me`) | `src/lib/auth-context.tsx` | `PARTIALLY IMPLEMENTED` | Falls back to `sessionStorage` bypass user |
-| Temporary login bypass (`bypassLogin`) | `src/components/ui/modern-stunning-sign-in.tsx` | `IMPLEMENTED` (Temporary) | Submitting `/login` enters workspace without backend auth |
-| User registration (`POST /api/auth/register`) | `src/components/ui/animated-characters-signup-page.tsx` | `PARTIALLY IMPLEMENTED` | UI ready; requires backend endpoint |
-| Password reset (`POST /api/auth/forgot-password`) | `src/components/ForgotPassword.tsx` | `PARTIALLY IMPLEMENTED` | UI ready; requires backend endpoint |
-| Sign out (`POST /api/auth/logout`) | `src/lib/auth-context.tsx` | `IMPLEMENTED` | Clears `sessionStorage` bypass key and calls `/api/auth/logout` |
+| Feature | File(s) | Status |
+| --- | --- | --- |
+| Navigation bar with mobile menu & Escape handling | `src/components/Navbar.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Hero section with Orb visual & restrained sample cards | `src/components/Hero.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Platform Structure stats & Capabilities grid | `src/components/Stats.tsx`, `src/components/Features.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Product Walkthrough, Testimonials, Blog, FAQ, CTA, Footer | `src/components/Product.tsx`, `Testimonials.tsx`, `Blog.tsx`, `FAQ.tsx`, `CTA.tsx`, `Footer.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
 
 ---
 
-## 3. Dashboard Overview (`/dashboard`)
+## 2. Authentication & Access Control
 
-| Feature | Location | Status |
-|---|---|---|
-| KPI summary cards (requests, completion %, policies analysed, risks) | `src/components/dashboard/DashboardOverview.tsx` | `IMPLEMENTED` |
-| Risk distribution chart & activity series (`recharts`) | `src/components/dashboard/DashboardOverview.tsx` | `IMPLEMENTED` (uses `CONSENT_ACTIVITY_SERIES` mock + live/demo state) |
-| Recent withdrawals list with click-through to detail | `src/components/dashboard/DashboardOverview.tsx` | `IMPLEMENTED` |
-| Recent activity feed combining audit events & analyses | `src/components/dashboard/DashboardOverview.tsx` | `IMPLEMENTED` |
+| Feature | Route / File | Status |
+| --- | --- | --- |
+| Unified split-screen Login & Signup with animated characters | `/login`, `/signup`, `/register` (`animated-characters-auth-page.tsx`) | `IMPLEMENTED` (tested in `auth-split-page.test.tsx`) |
+| Password recovery & reset | `/forgot-password`, `/reset-password` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Protected route guard redirecting unauthenticated users | `src/components/ProtectedRoute.tsx` | `IMPLEMENTED` (tested in `protected-route.test.tsx`) |
+| Supabase Auth session persistence, refresh & logout | `src/lib/auth-context.tsx` | `IMPLEMENTED` (tested in `auth-context.test.tsx`) |
+
+---
+
+## 3. Dashboard (`/dashboard`)
+
+| Feature | File(s) | Status |
+| --- | --- | --- |
+| Live KPIs derived from persisted user records | `src/components/dashboard/DashboardOverview.tsx` | `IMPLEMENTED` |
+| **Recent Policy Screenings** table (latest 5, newest-first, clickable to open analysis; mobile card list) | `DashboardOverview.tsx`, `Dashboard.tsx` | `IMPLEMENTED` (tested in `dashboard-overview.test.tsx`) |
+| Recent Withdrawal Requests list with canonical `WD-...` IDs | `DashboardOverview.tsx` | `IMPLEMENTED` |
+| Risk Distribution bar chart & Policy Analysis Summary donut | `DashboardOverview.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Recent Activity feed derived from actual records | `DashboardOverview.tsx` | `IMPLEMENTED` |
 
 ---
 
 ## 4. Policy Analysis (`/policy-analysis`)
 
-| Feature | Location | Status |
-|---|---|---|
-| Paste policy text & Load Sample (`SAMPLE_PRIVACY_POLICY`) | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
-| `.pdf` and `.txt` file upload (10 MB max, `FileReader` for `.txt`) | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
-| Unified `POST /api/analyze` API call | `src/lib/api.ts` | `PARTIALLY IMPLEMENTED` (falls back to `buildDemoPolicyAnalysis`) |
-| Executive summary & clause-by-clause translation cards | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
-| Severity-filtered risk observations (`High`, `Medium`, `Low`, `Informational`) | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
-| Missing policy disclosures list with recommended actions | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
-| Analysis history switcher (in-memory for current session) | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` |
+| Feature | File(s) | Status |
+| --- | --- | --- |
+| Pasted text, `.txt`, and `.pdf` upload (max 10 MB, 250,000 chars) | `src/components/dashboard/PolicyAnalysisView.tsx` | `IMPLEMENTED` (live 176.4 KB PDF re-test pending Edge Function redeploy) |
+| Live word & character counter, **Clear** button, **Load Sample** | `PolicyAnalysisView.tsx` | `IMPLEMENTED` |
+| Dynamic result tabs: **Summary**, **Clauses**, **Risks**, **Missing Info** | `PolicyAnalysisView.tsx` | `IMPLEMENTED` (tested in `policy-analysis-view.test.tsx`) |
+| Clickable risk severity cards filtering the **Risks** tab | `PolicyAnalysisView.tsx` | `IMPLEMENTED` |
+| **Re-analyze / New Policy** action | `PolicyAnalysisView.tsx` | `IMPLEMENTED` |
+| **Risk-to-Action Quick Launch** (email extraction prioritizing `privacy`/`dpo`/`legal` + **Create Withdrawal Request** on `High` risks) | `PolicyAnalysisView.tsx`, `src/lib/withdrawal-utils.ts` | `IMPLEMENTED` (tested across 3 test files) |
 
 ---
 
 ## 5. Withdrawal Tracker (`/withdrawal-tracker`)
 
-| Feature | Location | Status |
-|---|---|---|
-| Create `Consent Withdrawal` / `Data Deletion` request | `src/components/dashboard/WithdrawalTrackerView.tsx` | `PARTIALLY IMPLEMENTED` (persists to `demoWithdrawalsStore` when offline) |
-| Search by ID/reference & filter by status/type | `src/components/dashboard/WithdrawalTrackerView.tsx` | `IMPLEMENTED` |
-| Status lifecycle updates (`Submitted`, `Under Review`, `Processing`, `Completed`) | `src/components/dashboard/WithdrawalTrackerView.tsx` | `PARTIALLY IMPLEMENTED` (calls `PATCH /api/withdrawals/:id`, falls back to demo store) |
-| Append-only chronological `auditHistory` timeline | `src/components/dashboard/WithdrawalTrackerView.tsx` | `IMPLEMENTED` |
+| Feature | File(s) | Status |
+| --- | --- | --- |
+| Create `Consent Withdrawal` / `Data Deletion` request with synthetic Reference ID (`CW-2026-5201` placeholder) & **Fill Sample Request** | `src/components/dashboard/WithdrawalTrackerView.tsx` | `IMPLEMENTED` (Supabase-backed) |
+| Prefill notice banner from Risk-to-Action (no auto-submit) | `WithdrawalTrackerView.tsx` | `IMPLEMENTED` (tested) |
+| Sticky left request-list column (`xl:sticky xl:top-6 xl:self-start`) & single-column mobile layout | `WithdrawalTrackerView.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Unbroken horizontal status filter bar (`flex-nowrap overflow-x-auto`) + search + request type filter | `WithdrawalTrackerView.tsx` | `IMPLEMENTED` (tested) |
+| Single **Response Period** selector (`15/30/45/60/90` + `Custom` 1–365 input) in header | `WithdrawalTrackerView.tsx` | `IMPLEMENTED` (tested) |
+| Deadline countdown badges (`Due in X days`, `Due today`, `Overdue by X days`, `Completed` never overdue) | `WithdrawalTrackerView.tsx`, `withdrawal-utils.ts` | `IMPLEMENTED` (tested) |
+| **Request Record** 3-tab panel (**Details & Status**, **Request Letter**, **Audit History**) | `WithdrawalTrackerView.tsx` | `IMPLEMENTED` (tested) |
+| Natural-height formal letter preview, **Copy Letter**, **Send via Email** (Gmail compose URL) | `WithdrawalTrackerView.tsx`, `withdrawal-utils.ts` | `IMPLEMENTED` (tested) |
+| Distinct **Email Handoff Initiated** vs. **User-Confirmed Email Sent** audit workflow | `WithdrawalTrackerView.tsx` | `IMPLEMENTED (NOT BROWSER-VERIFIED)` |
+| Keyboard-accessible table rows (`tabIndex={0}` + Enter/Space) & linked form labels | `WithdrawalTrackerView.tsx` | `IMPLEMENTED` (commit `62cb10d`) |
 
 ---
 
 ## 6. Settings / About (`/settings`)
 
-| Feature | Location | Status |
-|---|---|---|
-| Product overview & AI screening disclaimer | `src/components/dashboard/SettingsAboutView.tsx` | `IMPLEMENTED` |
-| Prepared Backend API Contracts reference & live `/api/health` re-check | `src/components/dashboard/SettingsAboutView.tsx` | `IMPLEMENTED` |
-| Basic Preferences (`Show Demo Labels`, `Display Source Clauses`) | `src/components/dashboard/SettingsAboutView.tsx` | `PARTIALLY IMPLEMENTED` (session-only local React state; not persisted or wired globally) |
-| Active account/session display & Sign Out button | `src/components/dashboard/SettingsAboutView.tsx` | `IMPLEMENTED` |
+| Feature | File(s) | Status |
+| --- | --- | --- |
+| Product overview & non-legal screening disclaimer | `src/components/dashboard/SettingsAboutView.tsx` | `IMPLEMENTED` |
+| Basic preferences + configurable **Withdrawal Response Deadline Period** (`1–365` days) with limitation note | `SettingsAboutView.tsx` | `IMPLEMENTED` |
+| Account / Session info & single **Sign Out** button | `SettingsAboutView.tsx` | `IMPLEMENTED` |
+
+---
+
+## 7. Planned / Not Implemented
+
+- `PLANNED` — Server-side email sending (SMTP / Resend) instead of browser Gmail compose handoff.
+- `PLANNED` — Multi-user team workspaces / shared organizational RBAC.
+- `PLANNED` — Exportable PDF/CSV audit and policy analysis reports.
+- `PLANNED` — Persisting workspace preferences and response period default in `profiles`.

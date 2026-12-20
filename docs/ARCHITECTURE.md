@@ -1,94 +1,74 @@
 # Architecture — ConsentIQ
 
-## 1. High-Level Overview
-
-ConsentIQ is currently a **client-side Single-Page Application (SPA)** built with React 19, TypeScript, Vite 6, and React Router v7. It is structured with a clean separation between UI components, typed domain contracts (`src/lib/consent-types.ts`), an API client layer (`src/lib/api.ts`), and an authentication context (`src/lib/auth-context.tsx`).
-
-When backend endpoints are unavailable, `src/lib/api.ts` gracefully falls back to an in-memory demo store and deterministic preview generator (`src/lib/mock-data.ts`).
+**As of:** 20 December 2026 (Commit `62cb10d`)
 
 ---
 
-## 2. Repository Structure
+## 1. High-Level Architecture
 
 ```text
-ConsentIQ/
-├── .agents/                    # Installed agent skills (gravitas, unslop, gsd-*), hooks, mcp_config.json
-├── src/
-│   ├── main.tsx                # React root, ErrorBoundary, BrowserRouter, ToastProvider
-│   ├── App.tsx                 # Route definitions, AuthProvider, scroll-reveal & hash scrolling
-│   ├── index.css               # Tailwind v4 @theme tokens, .glass utilities, keyframes
-│   ├── vite-env.d.ts           # Vite client type declarations
-│   ├── components/
-│   │   ├── Dashboard.tsx       # Authenticated shell (sidebar, mobile bottom nav, header, view switcher)
-│   │   ├── ProtectedRoute.tsx  # Route guard checking AuthContext
-│   │   ├── ErrorBoundary.tsx   # Global React error boundary with reload/home actions
-│   │   ├── Login.tsx           # Wrapper for modern-stunning-sign-in
-│   │   ├── SignUp.tsx          # Wrapper for animated-characters-signup-page
-│   │   ├── ForgotPassword.tsx  # Password reset request form
-│   │   ├── ResetPassword.tsx   # Password recovery update form (/reset-password)
-│   │   ├── Dashboard.tsx       # Authenticated shell (sidebar, mobile bottom nav, header, view switcher)
-│   │   ├── Navbar.tsx, Hero.tsx, About.tsx, Stats.tsx, Features.tsx,
-│   │   │   Product.tsx, Testimonials.tsx, Blog.tsx, FAQ.tsx, Footer.tsx
-│   │   │   └── ...             # Public landing page sections
-│   │   ├── dashboard/
-│   │   │   ├── DashboardOverview.tsx      # KPI cards, Recharts charts, recent activity
-│   │   │   ├── PolicyAnalysisView.tsx     # Policy input/upload, clauses, risks, missing info
-│   │   │   ├── WithdrawalTrackerView.tsx  # Request creation, filtering, status updates, audit log
-│   │   │   └── SettingsAboutView.tsx      # API contract list, health check, preferences, sign out
-│   │   └── ui/                 # Reusable primitives (Button, Input, Badge, Card, Orb, etc.)
-│   └── lib/
-│       ├── api.ts              # Supabase data/RPC/Edge Function client + demo fallback store
-│       ├── auth-context.tsx    # AuthProvider (Supabase Auth + preview bypass fallback)
-│       ├── supabase.ts         # Browser Supabase client & isSupabaseConfigured flag
-│       ├── consent-types.ts    # Domain TypeScript interfaces & status constants
-│       ├── mock-data.ts        # SAMPLE_PRIVACY_POLICY, DEMO_ANALYSIS_RESULT, INITIAL_DEMO_WITHDRAWALS
-│       ├── toast-context.tsx   # Toast notification provider
-│       ├── useScrollReveal.ts  # IntersectionObserver hook for .animate-on-scroll
-│       └── utils.ts            # cn() helper (clsx + tailwind-merge)
-├── index.html                  # Document head, SVG favicon, ConsentIQ meta tags
-├── package.json                # Scripts & dependencies
-├── tsconfig.json               # TypeScript compiler config (ES2022, @/* alias)
-├── vite.config.ts              # Vite + React + Tailwind v4 config (HMR disabled)
-└── .env.example                # Reference for GEMINI_API_KEY and APP_URL
+Browser (React 19 + TypeScript + Vite SPA)
+ ├── Public Landing (/)
+ ├── Auth (/login, /signup, /register, /forgot-password, /reset-password)
+ └── Protected Workspace (/dashboard, /policy-analysis, /withdrawal-tracker, /settings)
+       │
+       ├──► Supabase Auth (email/password, JWT sessions, password reset)
+       ├──► Supabase PostgreSQL (RLS-enforced tables + update_withdrawal_status RPC)
+       └──► Supabase Edge Function (analyze-policy, Deno)
+                  └──► Google Gemini v1beta REST API (x-goog-api-key server secret)
 ```
 
----
-
-## 3. Routing (`src/App.tsx`)
-
-| Path | Access | Component / Target |
-|---|---|---|
-| `/` | Public | Landing page (`Navbar` + 8 sections + `Footer`) |
-| `/login` | Public | `Login` (`SignIn1`) |
-| `/register` | Public | `SignUp` (`SignUpPage`) |
-| `/signup` | Public | Redirects to `/register` |
-| `/forgot-password` | Public | `ForgotPassword` |
-| `/reset-password` | Public | `ResetPassword` (Supabase recovery callback) |
-| `/dashboard` | Protected | `Dashboard` (`initialSection="Dashboard"`) |
-| `/policy-analysis` | Protected | `Dashboard` (`initialSection="Policy Analysis"`) |
-| `/withdrawal-tracker` | Protected | `Dashboard` (`initialSection="Withdrawal Tracker"`) |
-| `/settings` | Protected | `Dashboard` (`initialSection="Settings / About"`) |
-| `*` | Public | Redirects to `/` |
+External browser handoff:
+- **Gmail Compose Handoff:** `window.open("https://mail.google.com/mail/?view=cm&fs=1&...", "_blank", "noopener,noreferrer")` from `WithdrawalTrackerView.tsx`. No server-side email relay exists.
 
 ---
 
-## 4. Data Flow
+## 2. Project Structure
 
-1. **Bootstrap (`Dashboard.tsx`):** On mount, `Dashboard` calls `checkApiHealth()` and `listWithdrawals()` in parallel via `Promise.all`.
-2. **API Base Resolution:** `src/lib/api.ts` and `src/lib/auth-context.tsx` read `import.meta.env.VITE_API_BASE_URL` (defaulting to same-origin `""`).
-3. **Live vs. Demo Mode:**
-   - Every API helper returns `{ ..., mode: "live" | "demo" }` (or `dataMode: "live" | "demo"`).
-   - If the backend returns non-JSON (such as Vite's HTML fallback for unknown `/api/*` routes) or a network error, `fetchJson` returns `{ ok: false }` and the caller falls back to `mock-data.ts` / `demoWithdrawalsStore`.
-4. **State Management:**
-   - Workspace state (`analyses`, `withdrawals`, `health`, `dataMode`, `activeSection`) lives in `Dashboard.tsx` and is passed down as props to the 4 view components.
-   - Auth state (`user`, `isAuthenticated`, `isInitializing`) lives in `AuthProvider`.
-   - Toast state lives in `ToastProvider`.
+| Path | Responsibility |
+| --- | --- |
+| `src/App.tsx` | Route definitions, lazy route splitting, `AuthProvider`, `ProtectedRoute` |
+| `src/index.css` | Tailwind v4 theme tokens, `#000000` base, `.glass` utility |
+| `src/components/Dashboard.tsx` | Authenticated shell (sidebar, mobile bottom nav, header, section routing, `selectedAnalysisId`, `selectedWithdrawalId`, `withdrawalPrefill`) |
+| `src/components/dashboard/DashboardOverview.tsx` | KPIs, **Recent Policy Screenings** table, Risk Distribution chart, Policy Analysis Summary donut, Recent Activity |
+| `src/components/dashboard/PolicyAnalysisView.tsx` | Text/PDF/TXT input, 4 result tabs, severity filtering, **Risk-to-Action Quick Launch** |
+| `src/components/dashboard/WithdrawalTrackerView.tsx` | Create form, sticky request list, unbroken status filter bar, header response-period selector, 3-tab **Request Record** panel, formal letter & Gmail handoff |
+| `src/components/dashboard/SettingsAboutView.tsx` | Product overview, disclaimer, workspace preferences, response deadline default, account/Sign Out |
+| `src/components/ui/animated-characters-auth-page.tsx` | Shared split-screen `/login` and `/signup` component |
+| `src/lib/supabase.ts` | Browser Supabase client (`isSupabaseConfigured`) |
+| `src/lib/auth-context.tsx` | Auth state, login, register, logout, password reset, session restoration |
+| `src/lib/api.ts` | `checkApiHealth`, `analyzePolicy`, `listPolicyAnalyses`, `listWithdrawals`, `getWithdrawalById`, `createWithdrawal`, `updateWithdrawalStatus` |
+| `src/lib/consent-types.ts` | Shared TypeScript domain models (`PolicyAnalysisResult`, `WithdrawalRequest`, `WithdrawalPrefill`, `AuditEvent`, `formatWithdrawalDisplayId`) |
+| `src/lib/withdrawal-utils.ts` | Response deadline math (`localStorage`), letter generator, `gmailComposeLink`, `buildMailtoHref`, `extractPrioritizedContactEmail`, `inferRequestTypeFromRisk`, `buildRiskWithdrawalPrefill` |
+| `supabase/migrations/001_initial_schema.sql` | PostgreSQL tables, indexes, RLS policies, triggers, and `update_withdrawal_status` RPC |
+| `supabase/functions/analyze-policy/index.ts` | Deno Edge Function calling Gemini `v1beta` REST API |
+| `vercel.json` | SPA rewrite rule for client-side routing |
 
 ---
 
-## 5. Planned Backend Architecture (Not Yet Implemented)
+## 3. Data Flow Highlights
 
-While `express`, `@google/genai`, and `dotenv` are listed in `package.json`, no server files exist in the repository yet. Based on `SettingsAboutView.tsx` and `src/lib/api.ts`, the intended backend will:
-- Expose `/api/health`, `/api/analyze`, `/api/withdrawals`, `/api/withdrawals/:id`, and `/api/auth/*`.
-- Keep `GEMINI_API_KEY` and database connections strictly server-side.
-- Persist `WithdrawalRequest` and `AuditEvent` records in a database rather than browser memory.
+### Policy Analysis
+1. User pastes text or attaches `.pdf` / `.txt` (≤ 10 MB) in `PolicyAnalysisView.tsx`.
+2. `analyzePolicy()` in `src/lib/api.ts` calls `supabase.functions.invoke("analyze-policy")` with the user's JWT access token (`FormData` for files, JSON for pasted text).
+3. On `FunctionsHttpError`, `analyzePolicy()` extracts `{ error, message }` from `error.context.json()`.
+4. Edge Function validates JWT, size limits, and file type; calls Gemini `v1beta` (`gemini-2.5-flash` → `gemini-2.0-flash` fallback on `404`); strips markdown code fences; parses structured JSON; persists to `policy_analyses` (in live mode) or returns structured error JSON.
+5. In live mode, failed requests never silently fall back to fabricated mock results.
+
+### Risk-to-Action Quick Launch
+1. On a `High`-severity risk card, `extractPrioritizedContactEmail()` scans pasted/TXT text and structured analysis fields (`privacy`, `dpo`, `legal`, else first valid email).
+2. `buildRiskWithdrawalPrefill()` infers `Data Deletion` vs. `Consent Withdrawal` and populates `withdrawalPrefill` in `Dashboard.tsx`.
+3. `Dashboard.tsx` navigates to `/withdrawal-tracker`, where `WithdrawalTrackerView.tsx` opens and prefills the create form (never auto-submitting).
+
+### Withdrawal Tracking & Immutable Audit Trail
+1. Requests are inserted into `withdrawal_requests` with status `Submitted`.
+2. Trigger `on_withdrawal_request_created` inserts the initial `Submitted` row into `withdrawal_audit_events`.
+3. Status transitions and confirmation notes (e.g., **Confirm Email Sent**) execute exclusively through `public.update_withdrawal_status(p_id, p_status, p_note)`.
+
+---
+
+## 4. Deployment Architecture
+
+- **Frontend:** Built with `vite build` to `dist/` with route-level lazy chunks (`ForgotPassword`, `ResetPassword`, `Dashboard`, `animated-characters-auth-page`). Configured for Vercel SPA hosting via `vercel.json`.
+- **Backend:** Hosted on Supabase (PostgreSQL, Auth, Edge Functions).
+- **Related Docs:** [DATABASE.md](./DATABASE.md) · [API.md](./API.md) · [AUTH.md](./AUTH.md) · [INTEGRATIONS.md](./INTEGRATIONS.md)

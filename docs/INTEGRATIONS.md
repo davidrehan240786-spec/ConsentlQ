@@ -1,25 +1,24 @@
 # Integrations — ConsentIQ
 
-## 1. Active Frontend Libraries (`package.json`)
-
-| Package | Purpose in ConsentIQ | Status |
-|---|---|---|
-| `react-router-dom` (`^7.13.1`) | Client-side routing (`/`, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`) | `IMPLEMENTED` |
-| `recharts` (`^3.8.0`) | Area, Bar, and Pie charts in `DashboardOverview.tsx` and `Product.tsx` | `IMPLEMENTED` |
-| `ogl` (`^1.0.11`) | WebGL background `Orb` in `src/components/ui/Orb.tsx` (`Hero.tsx`) | `IMPLEMENTED` |
-| `framer-motion` / `motion` (`^12.38.0`) | UI transitions in auth pages, `PolicyAnalysisView`, `WithdrawalTrackerView`, and `ui/` | `IMPLEMENTED` |
-| `gsap` / `@gsap/react` / `@studio-freight/lenis` | Animation and smooth-scroll utilities installed in `package.json` | `INSTALLED` (usage across `ui/` components) |
-| `lucide-react` / `@hugeicons/react` | Iconography across landing page and dashboard | `IMPLEMENTED` |
-| `@radix-ui/*` | Accessible primitives (Avatar, Checkbox, Label, Progress, Slot, Switch, Tooltip) | `IMPLEMENTED` |
-| `sonner` | Toast library installed alongside custom `ToastProvider` (`src/lib/toast-context.tsx`) | `INSTALLED` |
+**As of:** 20 December 2026 (Commit `62cb10d`)
 
 ---
 
-## 2. Planned Backend & AI Integrations (Not Yet Implemented)
+## 1. Active Integrations
 
-| Integration | Declared Dependency / Env | Purpose | Status |
-|---|---|---|---|
-| `@supabase/supabase-js` (`^2.x`) | Supabase Auth, PostgreSQL queries/RPCs, and Edge Function invocation (`src/lib/supabase.ts`) | `IMPLEMENTED` (Live runtime `NOT VERIFIED` without credentials) |
-| **Google Gemini AI (Edge Function)** | `@google/genai` (`^1.29.0`) inside `supabase/functions/analyze-policy/index.ts` | Server-side policy analysis using `GEMINI_API_KEY` secret | `IMPLEMENTED` (Deployment & live call `NOT VERIFIED`) |
-| **Express Server** | `express` (`^4.21.2`), `@types/express`, `dotenv` (`^17.2.3`), `tsx` (`^4.21.0`) | HTTP API server for `/api/health`, `/api/analyze`, `/api/withdrawals`, `/api/auth/*` | `PLANNED` (dependencies installed; no server files exist) |
-| **Backend Database** | None installed yet | Persistent storage for `WithdrawalRequest` and `AuditEvent` records | `PLANNED` |
+| Service | Purpose | Configuration | Status |
+| --- | --- | --- | --- |
+| **Supabase Auth** | Email/password authentication, JWT sessions, password recovery | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Connected (live browser auth flow re-verification pending) |
+| **Supabase PostgreSQL + RLS** | Stores `profiles`, `policy_analyses`, `withdrawal_requests`, `withdrawal_audit_events` | `supabase/migrations/001_initial_schema.sql` | Schema applied; two-user RLS isolation test outstanding |
+| **Supabase Edge Functions** | Hosts `analyze-policy` (Deno) with JWT verification | `supabase/functions/analyze-policy/index.ts` | Deployed (`401` unauthenticated verified); redeploy recommended with latest REST API fix |
+| **Google Gemini (`v1beta` REST API)** | Policy text/PDF/TXT structured screening via `gemini-2.5-flash` (`gemini-2.0-flash` fallback on `404`) | `GEMINI_API_KEY` in Supabase Edge Function Secrets only | Secret configured; live 176.4 KB PDF re-test pending redeploy |
+| **Gmail Compose Handoff** | Opens prefilled Gmail compose tab (`https://mail.google.com/mail/?view=cm&fs=1&...`) with recipient, subject, and generated formal letter | Client-side `gmailComposeLink()` in `src/lib/withdrawal-utils.ts` | Implemented (`window.open(..., "_blank", "noopener,noreferrer")`); Copy Letter fallback preserved |
+| **Vercel** | Static SPA hosting with client-side route rewrites | `vercel.json` | Configuration ready; production URL pending manual confirmation |
+
+---
+
+## 2. Notable Package Details
+
+- `@google/genai` is listed in `package.json`, while the deployed `supabase/functions/analyze-policy/index.ts` calls the Gemini `v1beta` REST API directly via `fetch` to avoid Deno npm polyfill issues and expose exact HTTP status codes.
+- `express` is listed in `package.json` but not used by the Vite/Supabase architecture.
+- No SMTP/Resend transactional email integration is implemented. Delivery is never claimed automatically on Gmail handoff; users must explicitly click **Confirm Email Sent**.

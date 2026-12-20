@@ -1,36 +1,46 @@
-# Authentication & Security — ConsentIQ
+# Authentication & Authorization — ConsentIQ
 
-## 1. Current Implementation Status
-
-- **Supabase Auth Integration (`src/lib/supabase.ts`, `src/lib/auth-context.tsx`):** `IMPLEMENTED` (Live runtime `NOT VERIFIED` until `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured)
-- **Route Protection (`src/components/ProtectedRoute.tsx`):** `IMPLEMENTED`
-- **Password Reset & Recovery (`/forgot-password`, `/reset-password`):** `IMPLEMENTED`
-- **Demo Preview Fallback (`bypassLogin`):** `IMPLEMENTED` (active only when Supabase is unconfigured)
+**As of:** 20 December 2026 (Commit `62cb10d`)
 
 ---
 
-## 2. How Authentication Works
+## 1. Architecture Overview
 
-### `AuthProvider` (`src/lib/auth-context.tsx`)
-1. **When `isSupabaseConfigured` is `true`:**
-   - Calls `supabase.auth.getSession()` on mount and subscribes to `supabase.auth.onAuthStateChange()`.
-   - **`login(email, password)`:** Calls `supabase.auth.signInWithPassword({ email, password })`.
-   - **`register(name, email, password)`:** Calls `supabase.auth.signUp({ email, password, options: { data: { name } } })`. If email confirmation is enabled and `data.session` is `null`, returns a clear prompt to confirm email before signing in.
-   - **`requestPasswordReset(email)`:** Calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reset-password" })`.
-   - **`updatePassword(newPassword)`:** Calls `supabase.auth.updateUser({ password: newPassword })` on `/reset-password` (`src/components/ResetPassword.tsx`).
-   - **`logout()`:** Calls `supabase.auth.signOut()` and clears any residual `consentiq_bypass_user` key.
-2. **When `isSupabaseConfigured` is `false` (Demo Preview Mode):**
-   - Preserves the `/api/auth/me` check and `sessionStorage` `consentiq_bypass_user` fallback.
-   - `SignIn1` (`src/components/ui/modern-stunning-sign-in.tsx`) invokes `bypassLogin(email)` only when `!isSupabaseConfigured`.
-
-### Protected Routes (`src/components/ProtectedRoute.tsx`)
-Wrapped routes: `/dashboard`, `/policy-analysis`, `/withdrawal-tracker`, `/settings`.
-Displays `"Checking session..."` while `isInitializing` is `true` and redirects unauthenticated users to `/login`.
+- **Provider:** Supabase Auth (`@supabase/supabase-js`) via `src/lib/supabase.ts` (`persistSession: true`, `autoRefreshToken: true`, `detectSessionInUrl: true`).
+- **Context:** `src/lib/auth-context.tsx` (`AuthProvider`, `useAuth()`).
+- **Route Guard:** `src/components/ProtectedRoute.tsx`.
 
 ---
 
-## 3. Security Considerations
+## 2. Routes
 
-- **Public vs. Secret Keys:** Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are exposed to the browser. `GEMINI_API_KEY` remains strictly server-side in the Supabase Edge Function (`Deno.env.get("GEMINI_API_KEY")`).
-- **Row-Level Security (RLS):** All PostgreSQL tables enforce `auth.uid()` ownership policies (see [DATABASE.md](./DATABASE.md)).
-- **Edge Function JWT Verification:** `supabase/functions/analyze-policy/index.ts` verifies the caller's `Authorization: Bearer <token>` via `supabase.auth.getUser()` before calling Gemini.
+| Route | Component | Access |
+| --- | --- | --- |
+| `/` | Marketing landing page | Public |
+| `/login` | `animated-characters-auth-page.tsx` | Public (split-screen) |
+| `/signup`, `/register` | `animated-characters-auth-page.tsx` | Public (shared split-screen; characters remain mounted across switch) |
+| `/forgot-password` | `src/components/ForgotPassword.tsx` | Public |
+| `/reset-password` | `src/components/ResetPassword.tsx` | Public (recovery link target) |
+| `/dashboard` | `Dashboard` (`DashboardOverview`) | Protected |
+| `/policy-analysis` | `Dashboard` (`PolicyAnalysisView`) | Protected |
+| `/withdrawal-tracker` | `Dashboard` (`WithdrawalTrackerView`) | Protected |
+| `/settings` | `Dashboard` (`SettingsAboutView`) | Protected |
+
+---
+
+## 3. Key Flows
+
+- **Login:** Calls `supabase.auth.signInWithPassword({ email, password })` when Supabase is configured.
+- **Signup:** Calls `supabase.auth.signUp({ email, password, options: { data: { name } } })`. Database trigger `on_auth_user_created` automatically creates/upserts the user's `public.profiles` row.
+- **Session Restoration:** `AuthProvider` calls `supabase.auth.getSession()` on mount and subscribes to `onAuthStateChange`.
+- **Password Reset:** `requestPasswordReset(email)` sends a recovery email redirecting to `<origin>/reset-password`. `ResetPassword` calls `updatePassword(newPassword)`.
+- **Logout:** Single **Sign Out** button inside **Settings / About → Account / Session** calls `logout()`, clears the Supabase session, and redirects to `/login`.
+
+---
+
+## 4. Security Boundaries
+
+- Never expose `GEMINI_API_KEY` or Supabase `service_role` keys in frontend code or `VITE_*` variables.
+- All protected workspace routes redirect unauthenticated users to `/login`.
+- Supabase Edge Function `analyze-policy` enforces JWT verification (`401` on unauthenticated calls).
+- Live multi-user RLS isolation and end-to-end password-reset email delivery remain pending manual verification (see [TESTING.md](./TESTING.md)).
