@@ -11,6 +11,7 @@ import {
   Sparkles,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
   HelpCircle,
   RotateCcw,
 } from "lucide-react";
@@ -23,16 +24,24 @@ import {
   AI_SCREENING_DISCLAIMER,
   SAMPLE_PRIVACY_POLICY,
 } from "@/lib/mock-data";
+import {
+  buildRiskWithdrawalPrefill,
+  collectAnalysisTextSources,
+  extractPrioritizedContactEmail,
+} from "@/lib/withdrawal-utils";
 import type {
   PolicyAnalysisResult,
   RiskSeverity,
+  WithdrawalPrefill,
 } from "@/lib/consent-types";
 
 interface PolicyAnalysisViewProps {
   latestResult: PolicyAnalysisResult | null;
   history: PolicyAnalysisResult[];
   focusTab?: "all" | "risks";
+  initialSelectedId?: string | null;
   onAnalysisComplete: (result: PolicyAnalysisResult) => void;
+  onCreateWithdrawalFromRisk?: (prefill: WithdrawalPrefill) => void;
 }
 
 type ResultTab = "summary" | "clauses" | "risks" | "missing";
@@ -86,7 +95,9 @@ export function PolicyAnalysisView({
   latestResult,
   history,
   focusTab = "all",
+  initialSelectedId,
   onAnalysisComplete,
+  onCreateWithdrawalFromRisk,
 }: PolicyAnalysisViewProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -95,12 +106,16 @@ export function PolicyAnalysisView({
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const [policyText, setPolicyText] = useState("");
+  const [analyzedSourceText, setAnalyzedSourceText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [activeResult, setActiveResult] = useState<PolicyAnalysisResult | null>(
-    latestResult
+    () =>
+      (initialSelectedId
+        ? history.find((item) => item.id === initialSelectedId)
+        : null) || latestResult
   );
   const [activeTab, setActiveTab] = useState<ResultTab>(
     focusTab === "risks" ? "risks" : "summary"
@@ -116,6 +131,17 @@ export function PolicyAnalysisView({
       setActiveResult(null);
     }
   }, [latestResult, history.length, activeResult]);
+
+  useEffect(() => {
+    if (initialSelectedId) {
+      const matched = history.find((item) => item.id === initialSelectedId);
+      if (matched) {
+        setActiveResult(matched);
+        setActiveTab(focusTab === "risks" ? "risks" : "summary");
+        setSeverityFilter("All");
+      }
+    }
+  }, [initialSelectedId, history, focusTab]);
 
   useEffect(() => {
     if (focusTab === "risks") {
@@ -207,11 +233,26 @@ export function PolicyAnalysisView({
     setIsAnalyzing(true);
 
     try {
+      let sourceSnapshot = policyText;
+      if (
+        !sourceSnapshot.trim() &&
+        selectedFile &&
+        (selectedFile.type === "text/plain" ||
+          selectedFile.name.toLowerCase().endsWith(".txt"))
+      ) {
+        try {
+          sourceSnapshot = await selectedFile.text();
+        } catch {
+          sourceSnapshot = "";
+        }
+      }
+
       const response = await analyzePolicy({
         policyText,
         file: selectedFile,
       });
 
+      setAnalyzedSourceText(sourceSnapshot);
       setActiveResult(response.result);
       setActiveTab("summary");
       setSeverityFilter("All");
@@ -706,6 +747,34 @@ export function PolicyAnalysisView({
                                 </p>
                               </div>
                             </div>
+                            {risk.severity === "High" &&
+                              onCreateWithdrawalFromRisk && (
+                                <div className="pt-1 flex justify-end">
+                                  <Button
+                                    type="button"
+                                    onClick={() => {
+                                      const detectedEmail =
+                                        extractPrioritizedContactEmail(
+                                          collectAnalysisTextSources(
+                                            activeResult,
+                                            analyzedSourceText || policyText
+                                          )
+                                        );
+                                      onCreateWithdrawalFromRisk(
+                                        buildRiskWithdrawalPrefill(
+                                          risk,
+                                          detectedEmail,
+                                          activeResult?.documentName
+                                        )
+                                      );
+                                    }}
+                                    className="w-full sm:w-auto h-10 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-black uppercase tracking-wider gap-2 px-4"
+                                  >
+                                    <ClipboardList className="size-3.5 shrink-0" />
+                                    Create Withdrawal Request
+                                  </Button>
+                                </div>
+                              )}
                           </div>
                         ))}
                       </div>

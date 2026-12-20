@@ -12,11 +12,8 @@ import {
 import {
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   Cell,
@@ -32,7 +29,6 @@ import {
   type WithdrawalRequest,
   type RiskSeverity,
 } from "@/lib/consent-types";
-import { CONSENT_ACTIVITY_SERIES } from "@/lib/mock-data";
 
 export type DashboardSection =
   | "Dashboard"
@@ -47,6 +43,7 @@ interface DashboardOverviewProps {
   onNavigate: (section: DashboardSection) => void;
   onFocusRisks: () => void;
   onSelectWithdrawal: (id: string) => void;
+  onSelectAnalysis?: (id: string) => void;
 }
 
 const SEVERITY_COLORS: Record<RiskSeverity, string> = {
@@ -79,6 +76,31 @@ function statusBadgeClass(status: WithdrawalRequest["status"]): string {
   }
 }
 
+function getHighestRiskSeverity(
+  risks: PolicyAnalysisResult["risks"]
+): RiskSeverity | "None" {
+  if (risks.some((r) => r.severity === "High")) return "High";
+  if (risks.some((r) => r.severity === "Medium")) return "Medium";
+  if (risks.some((r) => r.severity === "Low")) return "Low";
+  if (risks.some((r) => r.severity === "Informational")) return "Informational";
+  return "None";
+}
+
+function severityBadgeClass(severity: RiskSeverity | "None"): string {
+  switch (severity) {
+    case "High":
+      return "bg-red-500/15 text-red-400 border-red-500/25";
+    case "Medium":
+      return "bg-amber-500/15 text-amber-300 border-amber-500/25";
+    case "Low":
+      return "bg-blue-500/15 text-blue-400 border-blue-500/25";
+    case "Informational":
+      return "bg-white/10 text-zinc-300 border-white/15";
+    default:
+      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+  }
+}
+
 export function DashboardOverview({
   analyses,
   withdrawals,
@@ -86,6 +108,7 @@ export function DashboardOverview({
   onNavigate,
   onFocusRisks,
   onSelectWithdrawal,
+  onSelectAnalysis,
 }: DashboardOverviewProps) {
   const totalRequests = withdrawals.length;
   const completedRequests = withdrawals.filter(
@@ -177,28 +200,16 @@ export function DashboardOverview({
 
   const latestAnalysis = analyses[0] || null;
 
-  const activitySeries = React.useMemo(() => {
-    if (dataMode !== "live") {
-      return CONSENT_ACTIVITY_SERIES;
-    }
-    const byDay = new Map<string, { label: string; submitted: number; completed: number }>();
-    const sorted = [...withdrawals].sort(
-      (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
-    );
-    for (const w of sorted) {
-      const d = new Date(w.submittedAt);
-      const key = Number.isNaN(d.getTime())
-        ? w.submittedAt.slice(0, 10)
-        : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      const entry = byDay.get(key) || { label: key, submitted: 0, completed: 0 };
-      entry.submitted += 1;
-      if (w.status === "Completed") {
-        entry.completed += 1;
-      }
-      byDay.set(key, entry);
-    }
-    return Array.from(byDay.values());
-  }, [dataMode, withdrawals]);
+  const recentScreenings = React.useMemo(
+    () =>
+      [...analyses]
+        .sort(
+          (a, b) =>
+            new Date(b.analyzedAt).getTime() - new Date(a.analyzedAt).getTime()
+        )
+        .slice(0, 5),
+    [analyses]
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -314,108 +325,158 @@ export function DashboardOverview({
             </div>
           </div>
 
-          {/* Consent Activity Overview */}
+          {/* Recent Policy Screenings */}
           <div className="glass p-4 sm:p-6 md:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-white/5 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
               <div>
                 <h3 className="text-lg sm:text-xl font-bold text-white">
-                  Consent Activity Overview
+                  Recent Policy Screenings
                 </h3>
                 <p className="text-[11px] sm:text-xs text-secondary mt-1 tracking-wider uppercase">
-                  {dataMode === "live"
-                    ? "Live withdrawal request trend"
-                    : "Withdrawal request activity trend"}
+                  Latest persisted privacy policy analyses
                 </p>
               </div>
-              <div className="flex items-center gap-4 sm:gap-6">
-                <div className="flex items-center gap-2">
-                  <div className="size-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]" />
-                  <span className="text-[10px] font-bold text-secondary uppercase tracking-widest">
-                    Submitted
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="size-2 rounded-full bg-emerald-400" />
-                  <span className="text-[10px] font-bold text-secondary uppercase tracking-widest">
-                    Completed
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="h-[220px] sm:h-[280px] w-full min-w-0">
-              {dataMode === "live" && activitySeries.length === 0 ? (
-                <div className="h-full flex items-center justify-center rounded-2xl border border-white/5 bg-black/30 px-4 text-center">
-                  <p className="text-xs text-secondary">
-                    No withdrawal activity recorded yet.
-                  </p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={activitySeries}
-                    margin={{ top: 6, right: 8, left: -16, bottom: 0 }}
-                  >
-                  <defs>
-                    <linearGradient id="gradientSubmitted" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#FFFFFF" stopOpacity={0.14} />
-                      <stop offset="95%" stopColor="#FFFFFF" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="gradientCompleted" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#34d399" stopOpacity={0.22} />
-                      <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="rgba(255,255,255,0.04)"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontWeight: "800" }}
-                    dy={10}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                    width={36}
-                    tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontWeight: "800" }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "rgba(0,0,0,0.92)",
-                      border: "1px solid rgba(255,255,255,0.12)",
-                      borderRadius: "12px",
-                    }}
-                    itemStyle={{ color: "#fff", fontSize: "12px" }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="submitted"
-                    name="Submitted"
-                    stroke="#FFFFFF"
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#gradientSubmitted)"
-                    dot={{ r: 3, fill: "#000", stroke: "#fff", strokeWidth: 2 }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="completed"
-                    name="Completed"
-                    stroke="#34d399"
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#gradientCompleted)"
-                    dot={{ r: 3, fill: "#000", stroke: "#34d399", strokeWidth: 2 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              {recentScreenings.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate("Policy Analysis")}
+                  className="text-xs font-bold text-white/50 hover:text-white flex items-center gap-1 self-start sm:self-auto shrink-0"
+                >
+                  View All <ChevronRight className="size-3.5" />
+                </button>
               )}
             </div>
+
+            {recentScreenings.length === 0 ? (
+              <div className="py-10 px-4 rounded-2xl border border-white/5 bg-black/30 text-center space-y-3">
+                <FileSearch className="size-7 text-white/25 mx-auto" />
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-white">
+                    No policy screenings saved yet.
+                  </p>
+                  <p className="text-xs text-secondary">
+                    Run a policy analysis to review clauses, risk severity, and missing disclosures here.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onNavigate("Policy Analysis")}
+                  className="rounded-xl border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white h-9 px-4"
+                >
+                  Analyze a Policy
+                </Button>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Cards */}
+                <div className="sm:hidden space-y-2.5">
+                  {recentScreenings.map((analysis) => {
+                    const topSeverity = getHighestRiskSeverity(analysis.risks);
+                    const policyTitle =
+                      analysis.documentName?.trim() || "Pasted Privacy Policy";
+                    return (
+                      <button
+                        key={analysis.id}
+                        type="button"
+                        onClick={() =>
+                          onSelectAnalysis
+                            ? onSelectAnalysis(analysis.id)
+                            : onNavigate("Policy Analysis")
+                        }
+                        className="w-full text-left p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 transition-colors space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-bold text-white break-words min-w-0">
+                            {policyTitle}
+                          </p>
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider",
+                              severityBadgeClass(topSeverity)
+                            )}
+                          >
+                            {topSeverity}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-secondary">
+                          <span>{formatShortDate(analysis.analyzedAt)}</span>
+                          <span className="font-semibold text-white/75">
+                            {analysis.risks.length}{" "}
+                            {analysis.risks.length === 1 ? "finding" : "findings"}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop / Tablet Table */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-white/10 text-[10px] font-black uppercase tracking-widest text-white/40">
+                        <th className="py-3 pr-4">Policy Name</th>
+                        <th className="py-3 px-4">Analysis Date</th>
+                        <th className="py-3 px-4">Findings</th>
+                        <th className="py-3 pl-4 text-right">Risk Severity</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {recentScreenings.map((analysis) => {
+                        const topSeverity = getHighestRiskSeverity(analysis.risks);
+                        const policyTitle =
+                          analysis.documentName?.trim() || "Pasted Privacy Policy";
+                        return (
+                          <tr
+                            key={analysis.id}
+                            tabIndex={0}
+                            onClick={() =>
+                              onSelectAnalysis
+                                ? onSelectAnalysis(analysis.id)
+                                : onNavigate("Policy Analysis")
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                if (onSelectAnalysis) {
+                                  onSelectAnalysis(analysis.id);
+                                } else {
+                                  onNavigate("Policy Analysis");
+                                }
+                              }
+                            }}
+                            className="cursor-pointer hover:bg-white/[0.04] focus:bg-white/[0.05] focus:outline-none transition-colors group"
+                          >
+                            <td className="py-3.5 pr-4">
+                              <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
+                                {policyTitle}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-xs text-secondary whitespace-nowrap">
+                              {formatShortDate(analysis.analyzedAt)}
+                            </td>
+                            <td className="py-3.5 px-4 text-xs font-semibold text-white/80 tabular-nums whitespace-nowrap">
+                              {analysis.risks.length}
+                            </td>
+                            <td className="py-3.5 pl-4 text-right whitespace-nowrap">
+                              <span
+                                className={cn(
+                                  "inline-flex px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wider",
+                                  severityBadgeClass(topSeverity)
+                                )}
+                              >
+                                {topSeverity}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Bottom Row: Recent Withdrawal Requests + Policy Analysis Summary */}

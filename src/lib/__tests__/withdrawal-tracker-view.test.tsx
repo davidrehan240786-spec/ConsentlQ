@@ -123,4 +123,26 @@ describe("WithdrawalTrackerView — UI Polish & Empty State", () => {
     expect(html).toContain("Completed");
     expect(html).not.toContain("Overdue by");
   });
+
+  it("prefills request form and detected email from Risk-to-Action without auto-submitting", () => {
+    const html = renderToStaticMarkup(
+      <WithdrawalTrackerView
+        withdrawals={[]}
+        dataMode="live"
+        prefill={{
+          requestType: "Data Deletion",
+          description: "[Acme] Indefinite Retention: Data is kept forever.",
+          recipientEmail: "privacy@acme.com",
+          sourceRiskTitle: "Indefinite Retention",
+        }}
+        onWithdrawalsChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Prefilled from Risk Finding");
+    expect(html).toContain("Indefinite Retention");
+    expect(html).toContain("privacy@acme.com");
+    expect(html).toContain("[Acme] Indefinite Retention: Data is kept forever.");
+    expect(html).toContain("Submit Request");
+  });
 });

@@ -87,4 +87,19 @@ describe("PolicyAnalysisView — UI Polish & Dynamic Rendering", () => {
     expect(html).toContain("Re-analyze / New Policy");
     expect(html).toContain("High");
   });
+
+  it("renders Create Withdrawal Request action on High-severity risks when focusTab is risks", () => {
+    const html = renderToStaticMarkup(
+      <PolicyAnalysisView
+        latestResult={sampleResult}
+        history={[sampleResult]}
+        focusTab="risks"
+        onAnalysisComplete={vi.fn()}
+        onCreateWithdrawalFromRisk={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Broad Sharing");
+    expect(html).toContain("Create Withdrawal Request");
+  });
 });

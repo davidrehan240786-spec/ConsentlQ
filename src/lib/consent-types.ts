@@ -90,6 +90,13 @@ export interface CreateWithdrawalPayload {
   description?: string;
 }
 
+export interface WithdrawalPrefill {
+  requestType: WithdrawalRequestType;
+  description: string;
+  recipientEmail?: string;
+  sourceRiskTitle?: string;
+}
+
 export interface UpdateWithdrawalPayload {
   status: WithdrawalStatus;
   note?: string;

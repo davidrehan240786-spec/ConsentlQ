@@ -34,6 +34,7 @@ import {
 import {
   WITHDRAWAL_STATUSES,
   formatWithdrawalDisplayId,
+  type WithdrawalPrefill,
   type WithdrawalRequest,
   type WithdrawalRequestType,
   type WithdrawalStatus,
@@ -56,6 +57,8 @@ interface WithdrawalTrackerViewProps {
   withdrawals: WithdrawalRequest[];
   dataMode: "live" | "demo";
   initialSelectedId?: string | null;
+  prefill?: WithdrawalPrefill | null;
+  onPrefillConsumed?: () => void;
   onWithdrawalsChange: (updated: WithdrawalRequest[]) => void;
 }
 
@@ -116,6 +119,8 @@ export function WithdrawalTrackerView({
   withdrawals,
   dataMode,
   initialSelectedId,
+  prefill,
+  onPrefillConsumed,
   onWithdrawalsChange,
 }: WithdrawalTrackerViewProps) {
   const { user } = useAuth();
@@ -128,7 +133,9 @@ export function WithdrawalTrackerView({
 
   // Letter & email handoff state
   const [companyName, setCompanyName] = useState("");
-  const [recipientEmail, setRecipientEmail] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState(
+    () => prefill?.recipientEmail || ""
+  );
   const [emailError, setEmailError] = useState<string | null>(null);
   const [copiedLetter, setCopiedLetter] = useState(false);
   const [isConfirmingEmail, setIsConfirmingEmail] = useState(false);
@@ -139,9 +146,23 @@ export function WithdrawalTrackerView({
   // Form state
   const [isCreateOpen, setIsCreateOpen] = useState(true);
   const [referenceId, setReferenceId] = useState("");
-  const [requestType, setRequestType] =
-    useState<WithdrawalRequestType>("Consent Withdrawal");
-  const [description, setDescription] = useState("");
+  const [requestType, setRequestType] = useState<WithdrawalRequestType>(
+    () => prefill?.requestType || "Consent Withdrawal"
+  );
+  const [description, setDescription] = useState(
+    () => prefill?.description || ""
+  );
+  const [prefillContext, setPrefillContext] = useState<{
+    sourceRiskTitle?: string;
+    recipientEmail?: string;
+  } | null>(() =>
+    prefill
+      ? {
+          sourceRiskTitle: prefill.sourceRiskTitle,
+          recipientEmail: prefill.recipientEmail,
+        }
+      : null
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -214,6 +235,20 @@ export function WithdrawalTrackerView({
     setEmailError(null);
     setCopiedLetter(false);
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setIsCreateOpen(true);
+    setRequestType(prefill.requestType);
+    setDescription(prefill.description);
+    setRecipientEmail(prefill.recipientEmail || "");
+    setPrefillContext({
+      sourceRiskTitle: prefill.sourceRiskTitle,
+      recipientEmail: prefill.recipientEmail,
+    });
+    setFormError(null);
+    onPrefillConsumed?.();
+  }, [prefill, onPrefillConsumed]);
 
   const handleResponsePeriodChange = (nextDays: number) => {
     const saved = setStoredResponsePeriodDays(nextDays);
@@ -567,6 +602,31 @@ export function WithdrawalTrackerView({
         </div>
         {isCreateOpen && (
         <form onSubmit={handleCreate} className="space-y-5 sm:space-y-6">
+          {prefillContext && (
+            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/15 flex items-start justify-between gap-3">
+              <div className="space-y-0.5 text-xs">
+                <p className="font-bold text-white">
+                  Prefilled from Risk Finding
+                  {prefillContext.sourceRiskTitle
+                    ? `: ${prefillContext.sourceRiskTitle}`
+                    : ""}
+                </p>
+                <p className="text-white/60">
+                  {prefillContext.recipientEmail
+                    ? `Detected privacy contact (${prefillContext.recipientEmail}) prefilled for email handoff.`
+                    : "No contact email detected in policy—you can enter one manually in the letter panel."}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss prefill notice"
+                onClick={() => setPrefillContext(null)}
+                className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 shrink-0"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">

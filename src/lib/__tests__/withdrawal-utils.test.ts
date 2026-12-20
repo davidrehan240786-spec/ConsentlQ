@@ -2,11 +2,14 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   DEFAULT_RESPONSE_PERIOD_DAYS,
   buildMailtoHref,
+  buildRiskWithdrawalPrefill,
   calculateExpectedDueDate,
+  extractPrioritizedContactEmail,
   generateWithdrawalLetter,
   getDeadlineCountdown,
   getStoredResponsePeriodDays,
   gmailComposeLink,
+  inferRequestTypeFromRisk,
   isValidRecipientEmail,
   setStoredResponsePeriodDays,
 } from "@/lib/withdrawal-utils";
@@ -151,5 +154,63 @@ describe("withdrawal-utils — Letter Generator & Email Handoff", () => {
     expect(gmailUrl).toBe(
       "https://mail.google.com/mail/?view=cm&fs=1&to=privacy%2Bgdpr%40acme.com&su=Formal%20Data%20Deletion%20Request%20%E2%80%94%20Ref%20%23123&body=Hello%2C%0APlease%20delete%20my%20data."
     );
+  });
+});
+
+describe("withdrawal-utils — Risk-to-Action Extraction & Prefill", () => {
+  it("prioritizes privacy, dpo, and legal emails over general emails", () => {
+    expect(
+      extractPrioritizedContactEmail([
+        "Contact support@acme.com or dpo@acme.com for assistance.",
+      ])
+    ).toBe("dpo@acme.com");
+
+    expect(
+      extractPrioritizedContactEmail([
+        "General: hello@acme.com.",
+        "Legal team: legal-team@acme.com",
+      ])
+    ).toBe("legal-team@acme.com");
+
+    expect(
+      extractPrioritizedContactEmail([
+        "Reach out to privacy@acme.com or info@acme.com.",
+      ])
+    ).toBe("privacy@acme.com");
+  });
+
+  it("falls back to first valid email or null when none exist", () => {
+    expect(
+      extractPrioritizedContactEmail(["Support: help@acme.com, sales@acme.com"])
+    ).toBe("help@acme.com");
+
+    expect(
+      extractPrioritizedContactEmail(["No email address in this policy."])
+    ).toBeNull();
+  });
+
+  it("infers request type and builds risk prefill without fabricating missing email", () => {
+    const deletionPrefill = buildRiskWithdrawalPrefill(
+      {
+        id: "r1",
+        title: "Indefinite Retention",
+        severity: "High",
+        explanation: "Data is never erased after account closure.",
+        suggestedImprovement: "Add deletion timeline.",
+      },
+      null,
+      "Acme Policy"
+    );
+
+    expect(deletionPrefill.requestType).toBe("Data Deletion");
+    expect(deletionPrefill.description).toContain("[Acme Policy] Indefinite Retention");
+    expect(deletionPrefill.recipientEmail).toBeUndefined();
+
+    expect(
+      inferRequestTypeFromRisk({
+        title: "Unbounded Ad Sharing",
+        explanation: "Shares profile with third-party brokers.",
+      })
+    ).toBe("Consent Withdrawal");
   });
 });

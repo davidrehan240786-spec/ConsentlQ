@@ -19,6 +19,7 @@ import { DEMO_ANALYSIS_RESULT } from "@/lib/mock-data";
 import type {
   HealthResponse,
   PolicyAnalysisResult,
+  WithdrawalPrefill,
   WithdrawalRequest,
 } from "@/lib/consent-types";
 import {
@@ -91,6 +92,11 @@ export default function Dashboard({
   const [selectedWithdrawalId, setSelectedWithdrawalId] = useState<
     string | null
   >(null);
+  const [selectedAnalysisId, setSelectedAnalysisId] = useState<
+    string | null
+  >(null);
+  const [withdrawalPrefill, setWithdrawalPrefill] =
+    useState<WithdrawalPrefill | null>(null);
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -127,6 +133,7 @@ export default function Dashboard({
   const handleNavigate = (section: DashboardSection) => {
     setActiveSection(section);
     setFocusPolicyTab("all");
+    setSelectedAnalysisId(null);
     const target = NAV_ITEMS.find((i) => i.label === section);
     if (target) {
       navigate(target.path);
@@ -141,6 +148,19 @@ export default function Dashboard({
 
   const handleSelectWithdrawal = (id: string) => {
     setSelectedWithdrawalId(id);
+    setActiveSection("Withdrawal Tracker");
+    navigate("/withdrawal-tracker");
+  };
+
+  const handleSelectAnalysis = (id: string) => {
+    setSelectedAnalysisId(id);
+    setFocusPolicyTab("all");
+    setActiveSection("Policy Analysis");
+    navigate("/policy-analysis");
+  };
+
+  const handleCreateWithdrawalFromRisk = (prefill: WithdrawalPrefill) => {
+    setWithdrawalPrefill(prefill);
     setActiveSection("Withdrawal Tracker");
     navigate("/withdrawal-tracker");
   };
@@ -164,7 +184,9 @@ export default function Dashboard({
             latestResult={analyses[0] || null}
             history={analyses}
             focusTab={focusPolicyTab}
+            initialSelectedId={selectedAnalysisId}
             onAnalysisComplete={handleAnalysisComplete}
+            onCreateWithdrawalFromRisk={handleCreateWithdrawalFromRisk}
           />
         );
       case "Withdrawal Tracker":
@@ -177,6 +199,8 @@ export default function Dashboard({
             withdrawals={withdrawals}
             dataMode={dataMode}
             initialSelectedId={selectedWithdrawalId}
+            prefill={withdrawalPrefill}
+            onPrefillConsumed={() => setWithdrawalPrefill(null)}
             onWithdrawalsChange={setWithdrawals}
           />
         );
@@ -200,6 +224,7 @@ export default function Dashboard({
             onNavigate={handleNavigate}
             onFocusRisks={handleFocusRisks}
             onSelectWithdrawal={handleSelectWithdrawal}
+            onSelectAnalysis={handleSelectAnalysis}
           />
         );
     }

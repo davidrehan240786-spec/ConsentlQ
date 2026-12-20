@@ -1,6 +1,10 @@
 import {
   formatWithdrawalDisplayId,
+  type PolicyAnalysisResult,
+  type PolicyRisk,
+  type WithdrawalPrefill,
   type WithdrawalRequest,
+  type WithdrawalRequestType,
 } from "@/lib/consent-types";
 
 export const DEFAULT_RESPONSE_PERIOD_DAYS = 30;
@@ -163,6 +167,89 @@ export interface GeneratedWithdrawalLetter {
 export function isValidRecipientEmail(email: string): boolean {
   const trimmed = email.trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+const PRIORITY_EMAIL_PATTERN = /(privacy|dpo|legal)/i;
+const EMAIL_EXTRACT_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+/**
+ * Extracts email addresses from analyzed policy text and structured findings,
+ * prioritizing addresses containing `privacy`, `dpo`, or `legal`.
+ */
+export function extractPrioritizedContactEmail(
+  texts: Array<string | undefined | null>
+): string | null {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+
+  for (const chunk of texts) {
+    if (!chunk) continue;
+    const matches = chunk.match(EMAIL_EXTRACT_PATTERN);
+    if (!matches) continue;
+    for (const raw of matches) {
+      const cleaned = raw.replace(/[.,;:!?)]+$/, "");
+      const key = cleaned.toLowerCase();
+      if (!seen.has(key) && isValidRecipientEmail(cleaned)) {
+        seen.add(key);
+        candidates.push(cleaned);
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  const prioritized = candidates.find((email) =>
+    PRIORITY_EMAIL_PATTERN.test(email)
+  );
+  return prioritized ?? candidates[0];
+}
+
+export function collectAnalysisTextSources(
+  result: PolicyAnalysisResult | null,
+  rawPolicyText?: string
+): string[] {
+  const texts: Array<string | undefined> = [rawPolicyText];
+  if (!result) return texts.filter((t): t is string => Boolean(t));
+
+  texts.push(result.summary);
+  for (const clause of result.clauses) {
+    texts.push(
+      clause.originalClause,
+      clause.simplifiedExplanation,
+      clause.retentionDeletion
+    );
+  }
+  for (const risk of result.risks) {
+    texts.push(risk.title, risk.explanation, risk.sourceClause);
+  }
+  for (const missing of result.missingInformation) {
+    texts.push(missing.item, missing.description, missing.recommendedAction);
+  }
+
+  return texts.filter((t): t is string => Boolean(t));
+}
+
+export function inferRequestTypeFromRisk(
+  risk: Pick<PolicyRisk, "title" | "explanation" | "sourceClause">
+): WithdrawalRequestType {
+  const combined = `${risk.title} ${risk.explanation} ${risk.sourceClause || ""}`;
+  if (/\b(delet(e|ion)|eras(e|ure)|retention|purge|remove)\b/i.test(combined)) {
+    return "Data Deletion";
+  }
+  return "Consent Withdrawal";
+}
+
+export function buildRiskWithdrawalPrefill(
+  risk: PolicyRisk,
+  contactEmail: string | null,
+  documentName?: string
+): WithdrawalPrefill {
+  const prefix = documentName?.trim() ? `[${documentName.trim()}] ` : "";
+  return {
+    requestType: inferRequestTypeFromRisk(risk),
+    description: `${prefix}${risk.title}: ${risk.explanation}`,
+    recipientEmail: contactEmail || undefined,
+    sourceRiskTitle: risk.title,
+  };
 }
 
 export function generateWithdrawalLetter({
